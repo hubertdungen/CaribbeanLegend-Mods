@@ -1,0 +1,124 @@
+#find
+// calculate recharge time for cannon
+float Cannon_GetRechargeTime()
+#replacewith
+// DungenLabs: gun crews work the broadside that is loading. A ship rarely
+// manned both broadsides at once, so crews moved to the engaged side.
+// Each side that fires is remembered until the engine reports it reloaded.
+void DL_GunsNoteFire(aref chr, float tx, float tz)
+{
+	if (!CheckAttribute(chr, "Ship.Pos.x") || !CheckAttribute(chr, "Ship.Pos.z") || !CheckAttribute(chr, "Ship.Ang.y")) return;
+	float ay = stf(chr.Ship.Ang.y);
+	float dx = tx - stf(chr.Ship.Pos.x);
+	float dz = tz - stf(chr.Ship.Pos.z);
+	float fwd = dx * sin(ay) + dz * cos(ay);
+	float lat = dx * cos(ay) - dz * sin(ay);
+	string s = "R";
+	if (lat < 0.0) s = "L";
+	if (fwd * fwd > lat * lat)
+	{
+		s = "F";
+		if (fwd < 0.0) s = "B";
+	}
+	if (CheckAttribute(chr, "Tmp.DLGuns." + s)) return;
+	int seq = 0;
+	if (CheckAttribute(chr, "Tmp.DLGuns.seq")) seq = sti(chr.Tmp.DLGuns.seq);
+	seq = seq + 1;
+	chr.Tmp.DLGuns.seq = seq;
+	chr.Tmp.DLGuns.(s) = seq;
+}
+
+// The engine names the reloaded bort but not its side, so the oldest loading
+// side of that kind is cleared (equal reload times finish in firing order).
+void DL_GunsNoteReloaded(aref chr, string bort)
+{
+	string a = "L";
+	string b = "R";
+	if (bort == "cannonf" || bort == "cannonb")
+	{
+		a = "F";
+		b = "B";
+	}
+	bool hasA = CheckAttribute(chr, "Tmp.DLGuns." + a);
+	bool hasB = CheckAttribute(chr, "Tmp.DLGuns." + b);
+	string kill = "";
+	if (hasA && hasB)
+	{
+		kill = a;
+		if (sti(chr.Tmp.DLGuns.(b)) < sti(chr.Tmp.DLGuns.(a))) kill = b;
+	}
+	else
+	{
+		if (hasA) kill = a;
+		if (hasB) kill = b;
+	}
+	if (kill != "") DeleteAttribute(chr, "Tmp.DLGuns." + kill);
+}
+
+// Share of the men each loading gun needs that are actually at the guns.
+// Men per gun grow with calibre (about 4 for a 6-pounder, 12 for a 32).
+// Gunners are the crew left after the men needed to sail the ship.
+// Sailors help at about a third of a trained gunner's pace.
+// Only the intact guns of the broadsides that are loading need serving.
+float DL_GunsCrewRatio(aref chr, float crewQty)
+{
+	float caliber = 12.0;
+	if (CheckAttribute(chr, "Ship.Cannons.Type"))
+	{
+		ref rCan = GetCannonByType(sti(chr.Ship.Cannons.Type));
+		if (CheckAttribute(rCan, "caliber")) caliber = stf(rCan.caliber);
+	}
+	float menPerGun = 2.0 + caliber / 3.0;
+
+	float guns = 0.0;
+	if (CheckAttribute(chr, "Tmp.DLGuns.L")) guns = guns + makefloat(GetBortCannonsQty(chr, "cannonl"));
+	if (CheckAttribute(chr, "Tmp.DLGuns.R")) guns = guns + makefloat(GetBortCannonsQty(chr, "cannonr"));
+	if (CheckAttribute(chr, "Tmp.DLGuns.F")) guns = guns + makefloat(GetBortCannonsQty(chr, "cannonf"));
+	if (CheckAttribute(chr, "Tmp.DLGuns.B")) guns = guns + makefloat(GetBortCannonsQty(chr, "cannonb"));
+	if (guns < 1.0)
+	{
+		guns = makefloat(GetBortCannonsQty(chr, "cannonl"));
+		float gr = makefloat(GetBortCannonsQty(chr, "cannonr"));
+		if (gr > guns) guns = gr;
+	}
+	if (guns < 1.0) return 1.0;
+
+	// Sailors can lend a hand at the guns, but they are untrained and still
+	// have to tend the sails, so each one counts for about a third of a gunner.
+	float sailors = makefloat(GetMinCrewQuantity(chr));
+	if (sailors > crewQty) sailors = crewQty;
+	float gunners = crewQty - sailors;
+	float effective = gunners + sailors * 0.35;
+
+	float manning = effective / (guns * menPerGun);
+	if (manning > 1.0) manning = 1.0;
+
+	// Soften: half the realistic manning, half the base game crew share.
+	float optCrew = makefloat(GetOptCrewQuantity(chr));
+	float baseShare = 1.0;
+	if (optCrew > 0.0) baseShare = crewQty / optCrew;
+	if (baseShare > 1.0) baseShare = 1.0;
+	float ratio = 0.5 * manning + 0.5 * baseShare;
+
+	// One side a little quicker, two sides a touch harder, three or more harder.
+	int sides = 0;
+	if (CheckAttribute(chr, "Tmp.DLGuns.L")) sides = sides + 1;
+	if (CheckAttribute(chr, "Tmp.DLGuns.R")) sides = sides + 1;
+	if (CheckAttribute(chr, "Tmp.DLGuns.F")) sides = sides + 1;
+	if (CheckAttribute(chr, "Tmp.DLGuns.B")) sides = sides + 1;
+	float sideFactor = 1.10;
+	if (sides == 2) sideFactor = 0.95;
+	if (sides >= 3) sideFactor = 0.85;
+	ratio = ratio * sideFactor;
+	if (ratio > 1.0) ratio = 1.0;
+	return ratio;
+}
+
+// calculate recharge time for cannon (DL)
+float  Cannon_GetRechargeTime()
+#endreplace
+#find
+			fExp = 0.001 + stf(GetCrewExp(aCharacter, "Cannoners") * crewQty) / stf(OptCrew * GetCrewExpRate());
+#replacewith
+			fExp = 0.001 + stf(GetCrewExp(aCharacter, "Cannoners")) / stf(GetCrewExpRate()) * DL_GunsCrewRatio(aCharacter, crewQty);
+#endreplace

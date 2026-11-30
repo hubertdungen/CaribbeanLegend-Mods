@@ -1,0 +1,3 @@
+mods/*/mod/** -text
+mods/*/patches/** -text
+*.jpg binary

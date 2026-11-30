@@ -1,0 +1,6 @@
+#find
+			Statistic_AddValue(PChar, "ShipMunity", 1);
+#replacewith
+			Statistic_AddValue(PChar, "ShipMunity", 1);
+			if (DL_CO_Desert(rChar)) return; // DungenLabs Captains' Orders: the deserter sails off and can be found
+#endreplace

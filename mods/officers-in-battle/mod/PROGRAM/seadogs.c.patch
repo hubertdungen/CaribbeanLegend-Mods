@@ -1,0 +1,6 @@
+#find
+	string itemID, ControlName = GetEventData();
+#replacewith
+	string itemID, ControlName = GetEventData();
+	DL_OB_Control(ControlName); // DL Officers in Battle
+#endreplace

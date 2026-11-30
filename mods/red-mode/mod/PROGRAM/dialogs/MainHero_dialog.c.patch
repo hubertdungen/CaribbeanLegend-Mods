@@ -1,0 +1,92 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_RM_T("dl_rm_affairs", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_RM_T("dl_rm_affairs_q", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_RM_T("dl_rm_never", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l2 = DL_RM_T("dl_rm_menu", "");
+			link.l2.go = "DL_RedMode";
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+
+		case "DL_RedMode":
+			dialog.text = DL_RedModeStatus();
+			if (CheckAttribute(pchar, "DLRedMode.on"))
+			{
+				link.l1 = DL_RM_T("dl_rm_turnoff", "");
+				link.l1.go = "DL_RedMode_Off";
+			}
+			else
+			{
+				link.l1 = DL_RM_T("dl_rm_turnon", "");
+				link.l1.go = "DL_RedMode_Warn";
+			}
+			link.l2 = DL_RM_T("dl_rm_whodied", "");
+			link.l2.go = "DL_RedMode_List";
+			link.l3 = DL_RM_T("dl_rm_never", "");
+			link.l3.go = "DL_RedMode_Exit";
+		break;
+
+		case "DL_RedMode_Warn":
+			dialog.text = DL_RM_T("dl_rm_warn", "");
+			link.l1 = DL_RM_T("dl_rm_warnyes", "");
+			link.l1.go = "DL_RedMode_On";
+			link.l2 = DL_RM_T("dl_rm_warno", "");
+			link.l2.go = "DL_RedMode_Exit";
+		break;
+
+		case "DL_RedMode_On":
+			DL_RedModeSet(true);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_RedMode_Off":
+			DL_RedModeSet(false);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_RedMode_List":
+			dialog.text = DL_RedDeadList();
+			link.l1 = DL_RM_T("dl_rm_back", "");
+			link.l1.go = "DL_RedMode";
+			link.l2 = DL_RM_T("dl_rm_enough", "");
+			link.l2.go = "DL_RedMode_Exit";
+		break;
+
+		case "DL_RedMode_Exit":
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+#endreplace

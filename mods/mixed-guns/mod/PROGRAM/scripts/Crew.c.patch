@@ -1,0 +1,5 @@
+#find
+		    ret += sti(Cannon.Cost) * 0.33 * GetCannonsNum(chref);
+#replacewith
+		    ret += sti(Cannon.Cost) * 0.33 * GetCannonsNum(chref) + 0.33 * DL_MG_CostDelta(chref); // DL Mixed Guns
+#endreplace

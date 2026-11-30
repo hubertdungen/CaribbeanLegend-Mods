@@ -1,0 +1,18 @@
+#find
+	float fRadius = fAccuracy * Bring2Range(0.0, 120.0, 0.0, 1000.0, fDistance);
+#replacewith
+	DL_GunsNoteFire(aCharacter, x, z);
+		float fRadius  = fAccuracy * Bring2Range(0.0, 120.0, 0.0, 1000.0, fDistance);
+#endreplace
+#find
+	string sBort = GetEventData();
+#replacewith
+	string sBort = GetEventData();
+	DL_GunsNoteReloaded(aCharacter, sBort);
+#endreplace
+#find
+	rCharacter.Tmp.BortsReloaded.cannonr = false;
+#replacewith
+	rCharacter.Tmp.BortsReloaded.cannonr = false;
+	DeleteAttribute(rCharacter, "Tmp.DLGuns");
+#endreplace

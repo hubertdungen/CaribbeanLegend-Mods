@@ -1,0 +1,56 @@
+#find
+			if (!bTransferMode && (GetCrewQuantity(xi_refCharacter) + GetCrewQuantity(pchar)) < (GetMinCrewQuantity(xi_refCharacter) + GetMinCrewQuantity(pchar)))
+#replacewith
+			if (!bTransferMode && (GetCrewQuantity(xi_refCharacter) + GetCrewQuantity(pchar)) < 2)
+#endreplace
+#find
+					FillPassengerScroll();
+#replacewith
+					FillPassengerScroll();
+					DL_PrmAddToScroll();
+#endreplace
+#find
+		sld = GetCharacter(iChar);
+#replacewith
+		sld = GetCharacter(iChar);
+		if (!DL_PrmScrollTake(sld))
+		{
+			ExitOfficerMenu();
+			return;
+		}
+#endreplace
+#find
+void ExitOfficerMenu()
+#replacewith
+// DungenLabs Up from the Ranks: when choosing a captain for a taken ship,
+// two or three men from the flagship's crew are offered next to the
+// officers. Picking one promotes him (fee, one man less, morale) and he
+// takes command, so a ship can always be kept even with no free officer.
+// The vanilla minimum crew check is relaxed to two men in all: an
+// undermanned ship already sails slow, that is the penalty.
+void DL_PrmAddToScroll()
+{
+	int k, m, ci;
+	string sId, an, sFace;
+	if (GetCrewQuantity(pchar) < 2) return;
+	DL_PrmRoll(pchar);
+	m = sti(GameInterface.PASSENGERSLIST.ListSize) - 2;
+	for (k = 1; k <= 3; k++)
+	{
+		sId = DL_PrmCandId(pchar, k);
+		if (sId == "") continue;
+		ci = GetCharacterIndex(sId);
+		sFace = "FACE128_" + characters[ci].FaceID;
+		AddFaceGroup("PASSENGERSLIST.ImagesGroup", sFace);
+		an = "pic" + (m + 1);
+		GameInterface.PASSENGERSLIST.(an).character = ci;
+		GameInterface.PASSENGERSLIST.(an).img1 = GetFacePicName(&characters[ci]);
+		GameInterface.PASSENGERSLIST.(an).tex1 = FindFaceGroupNum("PASSENGERSLIST.ImagesGroup", sFace);
+		Log_Info(DL_UFR_T("dl_ufr_candlog", DL_PrmCandLine(&characters[ci])));
+		m++;
+	}
+	GameInterface.PASSENGERSLIST.ListSize = m + 2;
+}
+
+void  ExitOfficerMenu()
+#endreplace

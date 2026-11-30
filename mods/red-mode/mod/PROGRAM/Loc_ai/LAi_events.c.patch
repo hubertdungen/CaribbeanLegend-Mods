@@ -1,0 +1,12 @@
+#find
+void LAi_Character_Dead_Process(aref chr)
+#replacewith
+void LAi_Character_Dead_Process(aref chr)
+{
+	// DLForge RED MODE: report and list notable deaths.
+	DL_RedOnDeath(chr);
+	DL_RedOrig_Character_Dead_Process(chr);
+}
+
+void DL_RedOrig_Character_Dead_Process(aref chr)
+#endreplace

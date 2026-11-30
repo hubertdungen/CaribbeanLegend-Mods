@@ -1,0 +1,59 @@
+#find
+            if (fOurCrewFencing >= fEnCrewFencing)
+#replacewith
+            // DungenLabs Boarding Waves: NPC boarding fought man by man in waves, with morale breaks.
+            if (DL_BF_Start(rCharacter, rShipCharacter)) return true; // ours involved: fought over time
+            int dlBW = DL_BW_AutoBattle(rCharacter, rShipCharacter, fOurCrewFencing, fEnCrewFencing);
+            if (dlBW > 0)
+#endreplace
+#find
+			    deadCrew = sti(rCharacter.Ship.Crew.Quantity) * fEnCrewFencing / (fOurCrewFencing*1.8);
+#replacewith
+			    deadCrew = dlBW - 1; // DL
+#endreplace
+#find
+			    deadCrew = sti(rShipCharacter.Ship.Crew.Quantity) * fOurCrewFencing/ (fEnCrewFencing*1.8);
+#replacewith
+			    deadCrew = 0 - dlBW - 1; // DL
+#endreplace
+#find
+void LeaveAbordageShipDrift(int iDeadCharacterIndex, int iKillerCharacterIndex)
+#replacewith
+void LeaveAbordageShipDrift(int iDeadCharacterIndex, int iKillerCharacterIndex)
+{
+	// DungenLabs Boarding Waves: a ship our companion took stays afloat for the player
+	if (DL_BW_TakenDrift(iDeadCharacterIndex, iKillerCharacterIndex)) return;
+	DL_BW_Base_LeaveAbordageShipDrift(iDeadCharacterIndex, iKillerCharacterIndex);
+}
+
+void DL_BW_Base_LeaveAbordageShipDrift(int iDeadCharacterIndex, int iKillerCharacterIndex)
+#endreplace
+#find
+bool Ship_AutoAbordage(ref rCharacter, float fMinEnemyDistance)
+#replacewith
+bool Ship_AutoAbordage(ref rCharacter, float fMinEnemyDistance)
+{
+	// DungenLabs Boarding Waves: a ship already in a timed boarding does nothing else
+	if (DL_BF_Busy(rCharacter)) return true;
+	// DungenLabs Grapple and Board: only a captain ordered to board grapples, one told to attack keeps sailing and firing
+	if (IsCompanion(rCharacter))
+	{
+		if (sti(rCharacter.SeaAI.Task) != AITASK_ABORDAGE)
+		{
+			if (!DL_BF_BoardLater(rCharacter)) return false;
+		}
+	}
+	return DL_BW_Base_Ship_AutoAbordage(rCharacter, fMinEnemyDistance);
+}
+
+bool DL_BW_Base_Ship_AutoAbordage(ref rCharacter, float fMinEnemyDistance)
+#endreplace
+#find
+		if (sti(rCharacter.Ship.Crew.Quantity) < (stf(rShipCharacter.Ship.Crew.Quantity) * 0.6)) return bSuccess;
+#replacewith
+		if (sti(rCharacter.Ship.Crew.Quantity) < (stf(rShipCharacter.Ship.Crew.Quantity) * 0.6))
+		{
+			DL_BF_TooFew(rCharacter, rShipCharacter); // DungenLabs Boarding Waves: say why
+			return bSuccess;
+		}
+#endreplace

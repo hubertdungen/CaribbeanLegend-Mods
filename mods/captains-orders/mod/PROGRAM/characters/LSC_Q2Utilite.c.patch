@@ -1,0 +1,12 @@
+#find
+void QuestActions()
+{
+	ref sld;
+	int i;
+#replacewith
+void QuestActions()
+{
+	ref sld;
+	int i;
+	DL_CO_DayUpdate(); // DungenLabs Captains' Orders
+#endreplace

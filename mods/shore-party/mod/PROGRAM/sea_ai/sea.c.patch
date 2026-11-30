@@ -1,0 +1,12 @@
+#find
+	int iRDTSC = RDTSC_B();
+#replacewith
+	int iRDTSC = RDTSC_B();
+	DL_ShorePartyDisband();
+#endreplace
+#find
+	SetEventHandler("FaderEvent_StartFade", "Land_MapStartFade", 0);
+#replacewith
+	SetEventHandler("FaderEvent_StartFade", "Land_MapStartFade", 0);
+	DL_ShorePartyDisband();
+#endreplace

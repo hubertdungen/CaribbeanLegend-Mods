@@ -1,0 +1,391 @@
+#find
+void LandEnc_OfficerStay()
+#replacewith
+// DungenLabs Promote from the Crew: pick a ship, look over two or three
+// men from her crew and make one of them an officer. He starts very weak,
+// costs a promotion fee and normal wages, and grows with use like any
+// officer. Candidates stay the same for the day, so there is no rerolling.
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_upfromtheranks\common.ini, #1#..#3# take the values.
+string DL_UFR_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+string DL_UFR_T2(string sKey, string sA, string sB)
+{
+	return StrReplaceAll(StrReplaceAll(XI_ConvertString(sKey), "#1#", sA), "#2#", sB);
+}
+
+string DL_UFR_T3(string sKey, string sA, string sB, string sC)
+{
+	return StrReplaceAll(StrReplaceAll(StrReplaceAll(XI_ConvertString(sKey), "#1#", sA), "#2#", sB), "#3#", sC);
+}
+
+int DL_PrmFee()
+{
+	int fee = 400 + 60 * sti(pchar.rank);
+	if (fee < 500) fee = 500;
+	if (fee > 2000) fee = 2000;
+	return fee;
+}
+
+string DL_PrmToday()
+{
+	return "" + GetDataYear() + "_" + GetDataMonth() + "_" + GetDataDay();
+}
+
+// Why nobody can be promoted at all right now, or "" when it is possible.
+string DL_PrmBlock()
+{
+	if (FindFreeRandomOfficer() == -1) return DL_UFR_T("dl_ufr_noroom", "");
+	if (sti(pchar.money) < DL_PrmFee()) return DL_UFR_T("dl_ufr_blockmoney", FindMoneyString(DL_PrmFee()));
+	return "";
+}
+
+string DL_PrmIntro()
+{
+	string sBlock;
+	sBlock = DL_PrmBlock();
+	if (sBlock != "") return DL_UFR_T("dl_ufr_intro_b", sBlock);
+	return DL_UFR_T("dl_ufr_intro", FindMoneyString(DL_PrmFee()));
+}
+
+bool DL_PrmShipOk(int slot)
+{
+	int cn;
+	ref chr;
+	cn = GetCompanionIndex(pchar, slot);
+	if (cn < 0) return false;
+	chr = GetCharacter(cn);
+	if (!CheckAttribute(chr, "Ship.Type")) return false;
+	if (sti(chr.Ship.Type) == SHIP_NOTUSED) return false;
+	if (slot > 0)
+	{
+		if (!GetRemovable(chr)) return false;
+	}
+	return true;
+}
+
+void DL_PrmShipLinks(aref lnk)
+{
+	int i;
+	string sl;
+	ref chr;
+	for (i = 0; i < COMPANION_MAX; i++)
+	{
+		if (!DL_PrmShipOk(i)) continue;
+		chr = GetCharacter(GetCompanionIndex(pchar, i));
+		sl = "l" + (i + 1);
+		lnk.(sl) = DL_UFR_T2("dl_ufr_shiplink", chr.Ship.Name, "" + GetCrewQuantity(chr));
+		lnk.(sl).go = "DL_Promote_S" + i;
+	}
+}
+
+// Candidate k of this ship, or "" when there is none (taken or expired).
+string DL_PrmCandId(ref chr, int k)
+{
+	string sa, sId;
+	int ci;
+	sa = "c" + k;
+	if (!CheckAttribute(chr, "DLPromote." + sa)) return "";
+	sId = chr.DLPromote.(sa);
+	if (sId == "") return "";
+	ci = GetCharacterIndex(sId);
+	if (ci < 0) return "";
+	if (CheckAttribute(&characters[ci], "DLPromoted")) return "";
+	return sId;
+}
+
+string DL_PrmMake(bool better, int q)
+{
+	int i, v, cnt;
+	float pv;
+	string sk, sId, ptype, sModel;
+	string sAni = "man";
+	ref c;
+	sModel = LAi_GetBoardingModel(pchar, &sAni);
+	if (sModel == "")
+	{
+		sModel = "citiz_" + (rand(9) + 21);
+		sAni = "man";
+	}
+	cnt = 0;
+	if (CheckAttribute(pchar, "DLPromote.count")) cnt = sti(pchar.DLPromote.count);
+	cnt++;
+	pchar.DLPromote.count = cnt;
+	sId = "DL_Promoted_" + cnt;
+
+	// No LifeDay: a timed phantom is wiped by EmptyAllFantomCharacter and
+	// takes his ship with him. Old candidates are released in DL_PrmRoll.
+	i = NPC_GenerateCharacter(sId, sModel, "man", sAni, 1, sti(pchar.nation), -1, false);
+	DeleteAttribute(&Characters[i], "LifeDay");
+	if (i < 0) return "";
+	c = &Characters[i];
+
+	switch (rand(6))
+	{
+		case 0: c.quest.officertype = "boatswain"; break;
+		case 1: c.quest.officertype = "cannoner"; break;
+		case 2: c.quest.officertype = "treasurer"; break;
+		case 3: c.quest.officertype = "navigator"; break;
+		case 4: c.quest.officertype = "fighter"; break;
+		case 5: c.quest.officertype = "doctor"; break;
+		case 6: c.quest.officertype = "carpenter"; break;
+	}
+	ptype = c.quest.officertype;
+	if (ptype == "fighter")
+	{
+		switch (rand(2))
+		{
+			case 0: c.quest.officertype_fighter = "fighter_l"; break;
+			case 1: c.quest.officertype_fighter = "fighter_m"; break;
+			case 2: c.quest.officertype_fighter = "fighter_h"; break;
+		}
+		ptype = c.quest.officertype_fighter;
+	}
+
+	c.reputation = rand(84) + 5;
+	if (sti(c.reputation) > 41) c.alignment = "good";
+	else c.alignment = "bad";
+	SetOfficerParam_SPECIAL(c);
+
+	// Very low skills: a sailor, not an officer yet. The better men know
+	// their trade a little, more so on an experienced and happy crew.
+	c.experience = 0;
+	InitStartParam(c);
+	pv = 8.0 + rand(6);
+	if (better) pv = pv + 6.0 + q / 10.0;
+	for (i = 1; i < 15; i++)
+	{
+		sk = GetSkillNameByIdx(i);
+		v = makeint(SetOfficerParam_Skills_GetSkillValue(sk, ptype, pv, 2.0 + rand(4)));
+		if (v < sti(c.skill.(sk))) v = sti(c.skill.(sk));
+		c.skill.(sk) = v;
+	}
+	CorrectSkillParam(c);
+	SetRankFromSkill(c);
+
+	LAi_NPC_Equip(c, sti(c.rank), true, true);
+	if (sti(c.reputation) > 41) SetCharacterPerk(c, "Honest");
+	else SetCharacterPerk(c, "Rebel");
+	SetFantomHP(c);
+
+	c.loyality = MAX_LOYALITY / 2;
+	c.quest.OfficerPrice = (11 + 2 * sti(c.rank)) * (150 + MOD_SKILL_ENEMY_RATE * 20);
+	c.quest.OfficerLowPrice = makeint(sti(c.quest.OfficerPrice) / 1.5 + 0.5);
+	v = DL_PrmFee();
+	if (better)
+	{
+		c.DLPromote.better = true;
+		v = v + 250;
+	}
+	c.DLPromote.fee = v;
+	return sId;
+}
+
+void DL_PrmRoll(ref chr)
+{
+	int k, n, nBetter, q;
+	bool bBetter;
+	string sa;
+	string today;
+	today = DL_PrmToday();
+	if (CheckAttribute(chr, "DLPromote.day"))
+	{
+		if (chr.DLPromote.day == today) return;
+	}
+	for (k = 1; k <= 3; k++)
+	{
+		sa = "c" + k;
+		if (CheckAttribute(chr, "DLPromote." + sa)) DL_PrmRelease(chr.DLPromote.(sa));
+	}
+	q = makeint((GetCrewExp(chr, "Sailors") + GetCrewExp(chr, "Cannoners") + GetCrewExp(chr, "Soldiers")) / 3.0);
+	q = (q + GetCharacterCrewMorale(chr)) / 2;
+	nBetter = (q + rand(30)) / 45;
+	if (nBetter > 2) nBetter = 2;
+	n = 2 + rand(1);
+	for (k = 1; k <= 3; k++)
+	{
+		sa = "c" + k;
+		chr.DLPromote.(sa) = "";
+		if (k > n) continue;
+		bBetter = false;
+		if (k > n - nBetter) bBetter = true;
+		chr.DLPromote.(sa) = DL_PrmMake(bBetter, q);
+	}
+	chr.DLPromote.day = today;
+}
+
+// A promoted man, or any DL_Promoted_* in the squadron or aboard, is kept
+// for good. Runs before every phantom cleanup, so older saves are fixed too.
+bool DL_PrmIsOurs(ref c)
+{
+	if (CheckAttribute(c, "DLPromoted")) return true;
+	if (IsCompanion(c)) return true;
+	if (CheckPassengerInCharacter(pchar, c.id)) return true;
+	return false;
+}
+
+void DL_PrmProtect()
+{
+	int k, n, ci;
+	if (!CheckAttribute(pchar, "DLPromote.count")) return;
+	n = sti(pchar.DLPromote.count);
+	for (k = 1; k <= n; k++)
+	{
+		ci = GetCharacterIndex("DL_Promoted_" + k);
+		if (ci < 0) continue;
+		if (!DL_PrmIsOurs(&characters[ci])) continue;
+		DeleteAttribute(&characters[ci], "LifeDay");
+		characters[ci].DLPromoted = true;
+	}
+}
+
+// Frees a candidate nobody took, so unused men do not pile up.
+void DL_PrmRelease(string sId)
+{
+	int ci;
+	if (sId == "") return;
+	ci = GetCharacterIndex(sId);
+	if (ci < 0) return;
+	if (DL_PrmIsOurs(&characters[ci])) return;
+	InitCharacter(&characters[ci], ci);
+}
+
+string DL_PrmCandLine(ref c)
+{
+	string s;
+	s = GetFullName(c) + ", " + XI_ConvertString(c.quest.officertype) + DL_UFR_T2("dl_ufr_cand", c.rank, FindMoneyString(sti(c.DLPromote.fee)));
+	if (CheckAttribute(c, "DLPromote.better")) s = s + " " + DL_UFR_T("dl_ufr_mates", "");
+	return s;
+}
+
+void DL_PrmShowShip(int slot, aref lnk)
+{
+	int k, crew, minCrew, nShown;
+	string sId, sl;
+	ref chr;
+	pchar.DLPromote.slot = slot;
+	lnk.l9 = DL_UFR_T("dl_ufr_never", "");
+	lnk.l9.go = "DL_Affairs_Exit";
+	if (!DL_PrmShipOk(slot))
+	{
+		Dialog.text = DL_UFR_T("dl_ufr_gone", "");
+		return;
+	}
+	chr = GetCharacter(GetCompanionIndex(pchar, slot));
+	crew = GetCrewQuantity(chr);
+	minCrew = GetMinCrewQuantity(chr);
+	if (crew < 2)
+	{
+		Dialog.text = DL_UFR_T2("dl_ufr_lastman", chr.Ship.Name, "" + crew);
+		return;
+	}
+	DL_PrmRoll(chr);
+	nShown = 0;
+	for (k = 1; k <= 3; k++)
+	{
+		sId = DL_PrmCandId(chr, k);
+		if (sId == "") continue;
+		sl = "l" + k;
+		lnk.(sl) = DL_PrmCandLine(CharacterFromID(sId));
+		lnk.(sl).go = "DL_Promote_C" + k;
+		nShown++;
+	}
+	if (nShown == 0)
+	{
+		Dialog.text = DL_UFR_T("dl_ufr_nobody", chr.Ship.Name);
+		return;
+	}
+	if (crew <= minCrew) Dialog.text = DL_UFR_T3("dl_ufr_short", chr.Ship.Name, "" + crew, "" + minCrew) + " ";
+	else Dialog.text = "";
+	Dialog.text = Dialog.text + DL_UFR_T("dl_ufr_look", chr.Ship.Name);
+}
+
+// Pays the fee, takes the man out of the crew of chr and hires him.
+string DL_PrmPromote(ref c, ref chr)
+{
+	int fee;
+	string res;
+	fee = sti(c.DLPromote.fee);
+	AddMoneyToCharacter(pchar, 0 - fee);
+	SetCrewQuantityOverMax(chr, GetCrewQuantity(chr) - 1);
+	if (CheckAttribute(c, "DLPromote.better"))
+	{
+		AddCrewMorale(chr, 2);
+		res = DL_UFR_T2("dl_ufr_step_good", GetFullName(c), chr.Ship.Name);
+	}
+	else
+	{
+		AddCrewMorale(chr, -3);
+		res = DL_UFR_T2("dl_ufr_step_bad", GetFullName(c), chr.Ship.Name);
+	}
+
+	// Hired like an officer from the tavern (LandEnc_OfficerHired).
+	DeleteAttribute(c, "LifeDay");
+	DeleteAttribute(c, "DLPromote");
+	c.DLPromoted = true;
+	c.Money = 0;
+	c.location = "None";
+	c.dialog.filename = "Officer_Man.c";
+	c.dialog.currentnode = "hired";
+	c.greeting = "Gr_Officer";
+	c.Payment = true;
+	c.DontClearDead = true;
+	c.SaveItemsForDead = true;
+	AddPassenger(pchar, c, false);
+	SetCharacterRemovable(c, true);
+	SaveCurrentNpcQuestDateParam(c, "HiredDate");
+	Log_Info(DL_UFR_T("dl_ufr_nowoff", GetFullName(c)));
+	return res;
+}
+
+// Capture screen: a crew candidate picked as captain of the taken ship.
+// Returns false (and says why) when he cannot be promoted. No officer
+// place is needed here, the ship itself is the reason for the promotion.
+bool DL_PrmScrollTake(ref c)
+{
+	int fee;
+	if (!CheckAttribute(c, "DLPromote.fee")) return true;
+	if (CheckAttribute(c, "DLPromoted")) return true;
+	fee = sti(c.DLPromote.fee);
+	if (sti(pchar.money) < fee)
+	{
+		Log_Info(DL_UFR_T2("dl_ufr_scrollmoney", GetFullName(c), FindMoneyString(fee)));
+		return false;
+	}
+	if (GetCrewQuantity(pchar) < 2)
+	{
+		Log_Info(DL_UFR_T("dl_ufr_scrollspare", ""));
+		return false;
+	}
+	Log_Info(DL_PrmPromote(c, pchar));
+	return true;
+}
+
+string DL_PrmTake(int k)
+{
+	int fee;
+	string sId;
+	string sa, res;
+	ref chr, c;
+	sa = "c" + k;
+	if (!CheckAttribute(pchar, "DLPromote.slot")) return DL_UFR_T("dl_ufr_nopick", "");
+	if (!DL_PrmShipOk(sti(pchar.DLPromote.slot))) return DL_UFR_T("dl_ufr_gone", "");
+	chr = GetCharacter(GetCompanionIndex(pchar, sti(pchar.DLPromote.slot)));
+	sId = DL_PrmCandId(chr, k);
+	if (sId == "") return DL_UFR_T("dl_ufr_noman", "");
+	c = CharacterFromID(sId);
+	fee = sti(c.DLPromote.fee);
+	if (FindFreeRandomOfficer() == -1) return DL_UFR_T("dl_ufr_noroom", "");
+	if (sti(pchar.money) < fee) return DL_UFR_T("dl_ufr_feemoney", FindMoneyString(fee));
+	if (GetCrewQuantity(chr) < 2) return DL_UFR_T("dl_ufr_cantspare", chr.Ship.Name);
+
+	res = DL_PrmPromote(c, chr);
+	chr.DLPromote.(sa) = "";
+	return res + " " + DL_UFR_T("dl_ufr_raw", "");
+}
+
+void  LandEnc_OfficerStay()
+#endreplace

@@ -1,0 +1,24 @@
+#find
+			if( CheckAttribute(&Characters[chrIdx],"Features.GeraldSails") && sti(Characters[chrIdx].Features.GeraldSails)==true) 
+#replacewith
+			// Harbour Accord: Portuguese-flag ships carry the Cross of Christ on their sails
+			bool bDLPorCross = false;
+			if (NationShortName(sti(Characters[chrIdx].nation)) == "por" && !CheckAttribute(shref, "ShipSails.gerald_name"))
+			{
+				bDLPorCross = true;
+				BI_objRetValue.geraldTex = "Ships\Gerald\por_cross.tga.tx";
+				if (!CheckAttribute(shref, "GeraldSails") && CheckAttribute(shref, "BaseType"))
+				{
+					ref rDLBase = GetShipByType(sti(shref.BaseType));
+					if (CheckAttribute(rDLBase, "GeraldSails"))
+					{
+						shref.GeraldSails = "";
+						aref arDLDst, arDLSrc;
+						makearef(arDLDst, shref.GeraldSails);
+						makearef(arDLSrc, rDLBase.GeraldSails);
+						CopyAttributes(arDLDst, arDLSrc);
+					}
+				}
+			}
+			if( CheckAttribute(&Characters[chrIdx],"Features.GeraldSails") && sti(Characters[chrIdx].Features.GeraldSails)==true || bDLPorCross) 
+#endreplace

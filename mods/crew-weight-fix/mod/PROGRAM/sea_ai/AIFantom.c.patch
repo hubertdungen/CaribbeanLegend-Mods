@@ -1,0 +1,11 @@
+#find
+void Fantom_SetGoods(ref rFantom, string sFantomType)
+#replacewith
+void  Fantom_SetGoods(ref rFantom, string sFantomType)
+{
+	DL_CW_Fantom_SetGoods_Base(rFantom, sFantomType);
+	DL_CW_TrimCargo(rFantom); // DungenLabs Crew Weight: never more cargo than the hold keeps beside the men
+}
+
+void DL_CW_Fantom_SetGoods_Base(ref rFantom, string sFantomType)
+#endreplace

@@ -1,0 +1,277 @@
+#find
+				if (sti(CharacterRef.greeting.minute) != sti(Environment.date.min))
+#replacewith
+				if (DL_Vozes_Again(CharacterRef)) // DL Vozes: our voices answer every time
+#endreplace
+#find
+void DialogPlayGreeting()
+{
+	dialogWaitGreetingSound++;
+	if(dialogWaitGreetingSound < 10) return;
+	dialogWaitGreetingSound = 0;
+	DelEventHandler("frame", "DialogPlayGreeting");
+	//Dialog.greeting = LanguageGetLanguage() + " " + CharacterRef.greeting;
+	Dialog.greeting = CharacterRef.greeting;
+	CharacterRef.greeting.minute = GetMinute();
+	//Dialog.greeting = "Gr_Barmen";
+}
+#replacewith
+void DialogPlayGreeting()
+{
+	dialogWaitGreetingSound++;
+	if(dialogWaitGreetingSound < 10) return;
+	dialogWaitGreetingSound = 0;
+	DelEventHandler("frame", "DialogPlayGreeting");
+	//Dialog.greeting = LanguageGetLanguage() + " " + CharacterRef.greeting;
+	Dialog.greeting = DL_Vozes_Alias(CharacterRef);
+	CharacterRef.greeting.minute = GetMinute();
+	//Dialog.greeting = "Gr_Barmen";
+}
+
+// DL Vozes das Nacoes: greeting in the speaker's language (France, Spain, Holland, Portugal if nation 5 exists)
+string DL_Vozes_Role(ref chr)
+{
+	if (!CheckAttribute(chr, "greeting")) return "";
+	if (!CheckAttribute(chr, "nation")) return "";
+	string dlv_g = chr.greeting;
+	int dlv_n = sti(chr.nation);
+	string dlv_lang = "";
+	if (dlv_n == FRANCE) dlv_lang = "fr";
+	if (dlv_n == SPAIN) dlv_lang = "es";
+	if (dlv_n == HOLLAND) dlv_lang = "nl";
+	if (dlv_n == 5)
+	{
+		if (MAX_NATIONS > 5) dlv_lang = "pt";
+	}
+	if (dlv_lang == "") return "";
+	string dlv_r = "";
+	if (dlv_g == "soldier_common") dlv_r = "soldado";
+	if (dlv_g == "soldier_arest") dlv_r = "soldado";
+	if (dlv_g == "Gr_Soldier") dlv_r = "soldado";
+	if (dlv_g == "Gr_Guard") dlv_r = "soldado";
+	if (dlv_g == "Gr_Soldier_tra") dlv_r = "soldado";
+	if (dlv_g == "Gr_Costal_Guards") dlv_r = "soldado";
+	if (dlv_g == "guardHouse") dlv_r = "soldado";
+	if (dlv_g == "Gr_prison") dlv_r = "soldado";
+	if (dlv_g == "Gr_Commander_off") dlv_r = "marinha";
+	if (dlv_g == "Gr_Commander_pir") dlv_r = "marinha";
+	if (dlv_g == "Gr_military") dlv_r = "marinha";
+	if (dlv_g == "tra_common") dlv_r = "mercador";
+	if (dlv_g == "Gr_Commander_tra") dlv_r = "mercador";
+	if (dlv_g == "cit_common") dlv_r = "cidadao";
+	if (dlv_g == "cit_quest") dlv_r = "cidadao";
+	if (dlv_g == "cit_complete") dlv_r = "cidadao";
+	if (dlv_g == "townman") dlv_r = "cidadao";
+	if (dlv_g == "noble_male") dlv_r = "cidadao";
+	if (dlv_g == "town_sailor") dlv_r = "cidadao";
+	if (dlv_g == "Gr_YoungMan") dlv_r = "cidadao";
+	if (dlv_g == "Gr_Fisher") dlv_r = "cidadao";
+	if (dlv_g == "worker") dlv_r = "cidadao";
+	if (dlv_g == "lighthouseman_1") dlv_r = "cidadao";
+	if (dlv_g == "lighthouseman_2") dlv_r = "cidadao";
+	if (dlv_g == "lighthouseman_3") dlv_r = "cidadao";
+	if (dlv_g == "lighthouseman_4") dlv_r = "cidadao";
+	if (dlv_g == "Gr_QuestMan") dlv_r = "cidadao";
+	if (dlv_g == "Gr_Woman_Citizen") dlv_r = "cidada";
+	if (dlv_g == "tra_woman_common") dlv_r = "cidada";
+	if (dlv_g == "noble_female") dlv_r = "cidada";
+	if (dlv_g == "Gr_Dama") dlv_r = "cidada";
+	if (dlv_g == "gipsy") dlv_r = "cidada";
+	if (dlv_g == "Gr_Tavern_Mate") dlv_r = "taberna";
+	if (dlv_g == "Gr_Officer") dlv_r = "oficial";
+	if (dlv_g == "Gr_questOfficer") dlv_r = "oficial";
+	if (dlv_g == "Gr_Smuggler Agent") dlv_r = "contrabando";
+	if (dlv_g == "Gr_Smuggler_OnShore") dlv_r = "contrabando";
+	if (dlv_g == "Gr_Hovernor") dlv_r = "governador";
+	if (dlv_g == "Gr_Barmen") dlv_r = "taberneiro";
+	if (dlv_g == "Gr_officiant") dlv_r = "criada";
+	if (dlv_g == "Gr_shipyarder") dlv_r = "estaleiro";
+	if (dlv_g == "Gr_shipyarderA") dlv_r = "estaleiro";
+	if (dlv_g == "Gr_bankeer") dlv_r = "agiota";
+	if (dlv_g == "Gr_Church") dlv_r = "padre";
+	if (dlv_g == "Gr_padre") dlv_r = "padre";
+	if (dlv_g == "monk") dlv_r = "padre";
+	if (dlv_g == "portmans") dlv_r = "porto";
+	if (dlv_g == "official") dlv_r = "funcionario";
+	if (dlv_g == "Gr_poorman") dlv_r = "mendigo";
+	if (dlv_g == "whore") dlv_r = "rapariga";
+	if (dlv_g == "hostess") dlv_r = "madame";
+	if (findsubstr(dlv_g, "_gov_", 0) != -1) dlv_r = "governador";
+	if (dlv_r == "")
+	{
+		Trace("DL Vozes: no voice for greeting " + dlv_g + " (" + chr.id + ", nation " + dlv_n + ")");
+		return "";
+	}
+	if (CheckAttribute(chr, "sex"))
+	{
+		if (chr.sex == "woman")
+		{
+			if (dlv_r == "cidadao") dlv_r = "cidada";
+			if (dlv_r == "mercador") dlv_r = "cidada";
+		}
+	}
+	return "DLV_" + dlv_lang + "_" + dlv_r;
+}
+
+// replaces the vanilla "only once per game minute" check: our voices always answer
+bool DL_Vozes_Again(ref chr)
+{
+	if (DL_Vozes_Role(chr) != "") return true;
+	if (sti(chr.greeting.minute) != sti(Environment.date.min)) return true;
+	return false;
+}
+
+int DL_Vozes_Voices(string dlv_a)
+{
+	if (dlv_a == "DLV_es_agiota") return 7;
+	if (dlv_a == "DLV_es_cidada") return 2;
+	if (dlv_a == "DLV_es_cidadao") return 7;
+	if (dlv_a == "DLV_es_contrabando") return 5;
+	if (dlv_a == "DLV_es_criada") return 2;
+	if (dlv_a == "DLV_es_estaleiro") return 7;
+	if (dlv_a == "DLV_es_funcionario") return 7;
+	if (dlv_a == "DLV_es_governador") return 7;
+	if (dlv_a == "DLV_es_madame") return 2;
+	if (dlv_a == "DLV_es_marinha") return 5;
+	if (dlv_a == "DLV_es_mendigo") return 7;
+	if (dlv_a == "DLV_es_mercador") return 7;
+	if (dlv_a == "DLV_es_oficial") return 5;
+	if (dlv_a == "DLV_es_padre") return 7;
+	if (dlv_a == "DLV_es_porto") return 7;
+	if (dlv_a == "DLV_es_rapariga") return 2;
+	if (dlv_a == "DLV_es_soldado") return 5;
+	if (dlv_a == "DLV_es_taberna") return 7;
+	if (dlv_a == "DLV_es_taberneiro") return 7;
+	if (dlv_a == "DLV_fr_agiota") return 3;
+	if (dlv_a == "DLV_fr_cidada") return 1;
+	if (dlv_a == "DLV_fr_cidadao") return 3;
+	if (dlv_a == "DLV_fr_contrabando") return 3;
+	if (dlv_a == "DLV_fr_criada") return 1;
+	if (dlv_a == "DLV_fr_estaleiro") return 3;
+	if (dlv_a == "DLV_fr_funcionario") return 3;
+	if (dlv_a == "DLV_fr_governador") return 3;
+	if (dlv_a == "DLV_fr_madame") return 1;
+	if (dlv_a == "DLV_fr_marinha") return 3;
+	if (dlv_a == "DLV_fr_mendigo") return 3;
+	if (dlv_a == "DLV_fr_mercador") return 3;
+	if (dlv_a == "DLV_fr_oficial") return 3;
+	if (dlv_a == "DLV_fr_padre") return 3;
+	if (dlv_a == "DLV_fr_porto") return 3;
+	if (dlv_a == "DLV_fr_rapariga") return 1;
+	if (dlv_a == "DLV_fr_soldado") return 3;
+	if (dlv_a == "DLV_fr_taberna") return 3;
+	if (dlv_a == "DLV_fr_taberneiro") return 3;
+	if (dlv_a == "DLV_nl_agiota") return 5;
+	if (dlv_a == "DLV_nl_cidada") return 3;
+	if (dlv_a == "DLV_nl_cidadao") return 5;
+	if (dlv_a == "DLV_nl_contrabando") return 4;
+	if (dlv_a == "DLV_nl_criada") return 3;
+	if (dlv_a == "DLV_nl_estaleiro") return 5;
+	if (dlv_a == "DLV_nl_funcionario") return 5;
+	if (dlv_a == "DLV_nl_governador") return 5;
+	if (dlv_a == "DLV_nl_madame") return 3;
+	if (dlv_a == "DLV_nl_marinha") return 4;
+	if (dlv_a == "DLV_nl_mendigo") return 5;
+	if (dlv_a == "DLV_nl_mercador") return 5;
+	if (dlv_a == "DLV_nl_oficial") return 4;
+	if (dlv_a == "DLV_nl_padre") return 5;
+	if (dlv_a == "DLV_nl_porto") return 5;
+	if (dlv_a == "DLV_nl_rapariga") return 3;
+	if (dlv_a == "DLV_nl_soldado") return 4;
+	if (dlv_a == "DLV_nl_taberna") return 5;
+	if (dlv_a == "DLV_nl_taberneiro") return 5;
+	if (dlv_a == "DLV_pt_agiota") return 5;
+	if (dlv_a == "DLV_pt_cidada") return 3;
+	if (dlv_a == "DLV_pt_cidadao") return 5;
+	if (dlv_a == "DLV_pt_contrabando") return 4;
+	if (dlv_a == "DLV_pt_criada") return 3;
+	if (dlv_a == "DLV_pt_estaleiro") return 5;
+	if (dlv_a == "DLV_pt_funcionario") return 5;
+	if (dlv_a == "DLV_pt_governador") return 5;
+	if (dlv_a == "DLV_pt_madame") return 3;
+	if (dlv_a == "DLV_pt_marinha") return 4;
+	if (dlv_a == "DLV_pt_mendigo") return 5;
+	if (dlv_a == "DLV_pt_mercador") return 5;
+	if (dlv_a == "DLV_pt_oficial") return 4;
+	if (dlv_a == "DLV_pt_padre") return 5;
+	if (dlv_a == "DLV_pt_porto") return 5;
+	if (dlv_a == "DLV_pt_rapariga") return 3;
+	if (dlv_a == "DLV_pt_soldado") return 4;
+	if (dlv_a == "DLV_pt_taberna") return 5;
+	if (dlv_a == "DLV_pt_taberneiro") return 5;
+	return 1;
+}
+
+int DL_Vozes_Lines(string dlv_a, int dlv_v)
+{
+	if (dlv_a == "DLV_es_soldado")
+	{
+		if (dlv_v == 5) return 5;
+	}
+	if (dlv_a == "DLV_nl_funcionario")
+	{
+		if (dlv_v == 4) return 5;
+	}
+	if (dlv_a == "DLV_pt_cidada")
+	{
+		if (dlv_v == 3) return 3;
+	}
+	if (dlv_a == "DLV_pt_cidadao")
+	{
+		if (dlv_v == 4) return 5;
+	}
+	if (dlv_a == "DLV_pt_contrabando")
+	{
+		if (dlv_v == 3) return 4;
+	}
+	if (dlv_a == "DLV_pt_criada")
+	{
+		if (dlv_v == 3) return 3;
+	}
+	if (dlv_a == "DLV_pt_madame")
+	{
+		if (dlv_v == 3) return 3;
+	}
+	if (dlv_a == "DLV_pt_porto")
+	{
+		if (dlv_v == 4) return 5;
+	}
+	if (dlv_a == "DLV_pt_porto")
+	{
+		if (dlv_v == 5) return 5;
+	}
+	if (dlv_a == "DLV_pt_rapariga")
+	{
+		if (dlv_v == 3) return 3;
+	}
+	if (dlv_a == "DLV_pt_soldado")
+	{
+		if (dlv_v == 3) return 5;
+	}
+	return 6;
+}
+
+string DL_Vozes_Alias(ref chr)
+{
+	string dlv_a = DL_Vozes_Role(chr);
+	string dlv_g0 = chr.greeting;
+	if (dlv_a == "") return dlv_g0;
+	int dlv_nv = DL_Vozes_Voices(dlv_a);
+	int dlv_v = 0;
+	if (CheckAttribute(chr, "DLV_voice")) dlv_v = sti(chr.DLV_voice);
+	if (dlv_v < 1) dlv_v = rand(dlv_nv - 1) + 1;
+	if (dlv_v > dlv_nv) dlv_v = rand(dlv_nv - 1) + 1;
+	chr.DLV_voice = dlv_v;
+	int dlv_nl = DL_Vozes_Lines(dlv_a, dlv_v);
+	int dlv_l = rand(dlv_nl - 1) + 1;
+	if (CheckAttribute(chr, "DLV_last"))
+	{
+		if (dlv_l == sti(chr.DLV_last)) dlv_l = dlv_l + 1;
+	}
+	if (dlv_l > dlv_nl) dlv_l = 1;
+	chr.DLV_last = dlv_l;
+	string dlv_out = dlv_a + "_" + dlv_v + "_" + dlv_l;
+	Trace("DL Vozes: " + chr.id + " greeting " + dlv_g0 + " -> " + dlv_out);
+	return dlv_out;
+}
+#endreplace

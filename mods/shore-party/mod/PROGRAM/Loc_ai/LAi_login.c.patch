@@ -1,0 +1,167 @@
+#find
+	if (!actLoadFlag)
+#replacewith
+	DL_ShoreParty(location);
+	if  (!actLoadFlag)
+#endreplace
+#find
+void LAi_AddLoginedCharacter(aref chr)
+#replacewith
+// DungenLabs Shore Party: up to three men from the crew come ashore
+// with the captain, each a swordsman or a musketeer at random. They are
+// common sailors, weaker than officers, and a man
+// who falls is lost for good. Back aboard, the survivors rejoin the crew.
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_shoreparty\common.ini, #1# takes the value.
+string DL_SP_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+bool DL_ShoreGunnerAlive(int ci)
+{
+	if (ci < 0) return false;
+	if (LAi_IsDead(&characters[ci])) return false;
+	return true;
+}
+
+void DL_ShoreGunnerRetire(int ci)
+{
+	ref chr = &characters[ci];
+	DeleteAttribute(pchar, "quest.DLShoreGunnerDead_" + chr.DLShoreSlot);
+	ChangeCharacterAddressGroup(chr, "none", "", "");
+	chr.id = "DL_ShoreGunnerGone_" + ci;
+	chr.LifeDay = 0;
+	SaveCurrentNpcQuestDateParam(chr, "LifeTimeCreate");
+}
+
+void DL_ShoreGunnerPlace(ref chr, ref loc)
+{
+	string sLoc = LAi_FindNearestFreeLocator2Pchar("goto");
+	if (sLoc != "") ChangeCharacterAddressGroup(chr, loc.id, "goto", sLoc);
+	else ChangeCharacterAddressGroup(chr, loc.id, pchar.location.group, pchar.location.locator);
+	LAi_SetOfficerType(chr);
+	LAi_tmpl_SetFollow(chr, pchar, -1.0);
+}
+
+void DL_ShoreParty(ref loc)
+{
+	if (!CheckAttribute(pchar, "DLShoreParty.want")) return;
+	if (bSeaActive) return;
+	if (LAi_IsBoarding) return;
+	if (!CheckAttribute(loc, "type")) return;
+	if (!HasSubStr("town,jungle,seashore,cave,Cave,mayak,plantation,land,dungeon,Dungeon,fort,teno", loc.type)) return;
+	if (CheckAttribute(loc, "DisableOfficers")) return;
+
+	int want = sti(pchar.DLShoreParty.want);
+	int k, ci, iRank;
+	string sModel, sAni;
+	int n = 0;
+	string sId, sQ;
+	ref chr;
+
+	// Men already ashore follow the captain here, extra men go back aboard.
+	for (k = 1; k <= 3; k++)
+	{
+		ci = GetCharacterIndex("DL_ShoreGunner_" + k);
+		if (!DL_ShoreGunnerAlive(ci)) continue;
+		if (n >= want)
+		{
+			DL_ShoreGunnerRetire(ci);
+			SetCrewQuantityOverMax(pchar, GetCrewQuantity(pchar) + 1);
+			continue;
+		}
+		n++;
+		DL_ShoreGunnerPlace(&characters[ci], loc);
+	}
+
+	// Fill the empty places with fresh men taken from the crew.
+	for (k = 1; k <= 3; k++)
+	{
+		if (n >= want) break;
+		sId = "DL_ShoreGunner_" + k;
+		ci = GetCharacterIndex(sId);
+		if (DL_ShoreGunnerAlive(ci)) continue;
+		if (ci >= 0) DL_ShoreGunnerRetire(ci);
+		if (GetCrewQuantity(pchar) < 1)
+		{
+			Log_Info(DL_SP_T("dl_sp_nocrew", ""));
+			break;
+		}
+		iRank = 1 + sti(pchar.rank) / 3;
+		if (iRank > 12) iRank = 12;
+		if (rand(1) == 0)
+		{
+			// Musketeer: the musket comes with the mushketer animation.
+			ci = NPC_GenerateCharacter(sId, "mush_ctz_" + (rand(2) + 4), "man", "mushketer", iRank, sti(pchar.nation), -1, false);
+			if (ci < 0) break;
+		}
+		else
+		{
+			// Swordsman: our boarding sailor model, blade and pistol by rank.
+			sAni = "man";
+			sModel = LAi_GetBoardingModel(pchar, &sAni);
+			if (sModel == "") sModel = "citiz_" + (rand(9) + 21);
+			ci = NPC_GenerateCharacter(sId, sModel, "man", sAni, iRank, sti(pchar.nation), -1, true);
+			if (ci < 0) break;
+		}
+		chr = &characters[ci];
+		chr.DLShoreSlot = k;
+		if (chr.model.animation == "mushketer") chr.MusketerDistance = 10;
+		chr.PirateClans.ClanId = "none";
+		LAi_CharacterDisableDialog(chr);
+		RemoveCharacterCrew(pchar, 1);
+		sQ = "DLShoreGunnerDead_" + k;
+		pchar.quest.(sQ).win_condition.l1 = "NPC_Death";
+		pchar.quest.(sQ).win_condition.l1.character = sId;
+		pchar.quest.(sQ).function = "DL_ShoreGunnerDied";
+		n++;
+		DL_ShoreGunnerPlace(chr, loc);
+	}
+}
+
+void DL_ShoreGunnerDied(string qName)
+{
+	if (!CheckAttribute(pchar, "DLShoreParty.want")) return;
+	int want = sti(pchar.DLShoreParty.want) - 1;
+	if (want < 0) want = 0;
+	pchar.DLShoreParty.want = want;
+	Log_Info(DL_SP_T("dl_sp_fallen", "" + want));
+}
+
+// Called when the captain goes back to sea: survivors rejoin the crew.
+void DL_ShorePartyDisband()
+{
+	int k, ci;
+	int n = 0;
+	for (k = 1; k <= 3; k++)
+	{
+		ci = GetCharacterIndex("DL_ShoreGunner_" + k);
+		if (ci < 0) continue;
+		if (DL_ShoreGunnerAlive(ci)) n++;
+		DL_ShoreGunnerRetire(ci);
+	}
+	if (n > 0)
+	{
+		SetCrewQuantityOverMax(pchar, GetCrewQuantity(pchar) + n);
+		Log_Info(DL_SP_T("dl_sp_back", "" + n));
+	}
+}
+
+void DL_ShorePartySet(int want)
+{
+	pchar.DLShoreParty.want = want;
+	if (want == 0) Log_Info(DL_SP_T("dl_sp_none", ""));
+	else Log_Info(DL_SP_T("dl_sp_coming", "" + want));
+}
+
+// Runs when the officer dialog closes, so the men walk up at once.
+void DL_ShorePartyApply()
+{
+	if (bSeaActive) return;
+	int iLoc = FindLocation(pchar.location);
+	if (iLoc >= 0) DL_ShoreParty(&Locations[iLoc]);
+}
+
+void  LAi_AddLoginedCharacter(aref chr)
+#endreplace

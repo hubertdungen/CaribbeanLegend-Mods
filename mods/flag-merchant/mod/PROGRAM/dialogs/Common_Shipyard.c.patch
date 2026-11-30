@@ -1,0 +1,79 @@
+#find
+void ProcessDialogEvent()
+#replacewith
+// DungenLabs Flag Merchant: the shipwright sells his nation's colours.
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_flagmerchant\common.ini, #1# and #2# take the values.
+string DL_FM_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+string DL_FM_T2(string sKey, string sA, string sB)
+{
+	return StrReplaceAll(StrReplaceAll(XI_ConvertString(sKey), "#1#", sA), "#2#", sB);
+}
+
+int DL_FlagPrice(int nat)
+{
+	if (nat == PIRATE) return 200;
+	return 500;
+}
+
+string DL_FlagPerk(int nat)
+{
+	return "Flag" + NationShortName(nat);
+}
+
+void  ProcessDialogEvent()
+#endreplace
+#find
+			Common_Shipyard_skipToExit:
+#replacewith
+			Common_Shipyard_skipToExit:
+			if (GetNationRelation2MainCharacter(sti(NPChar.nation)) != RELATION_ENEMY && !CheckAttribute(pchar, "perks.list." + DL_FlagPerk(sti(NPChar.nation))))
+			{
+				link.l14 = DL_FM_T("dl_fm_buyopt", "" + DL_FlagPrice(sti(NPChar.nation)));
+				link.l14.go = "DL_BuyFlag";
+			}
+#endreplace
+#find
+		case "Exit":
+#replacewith
+		case "DL_BuyFlag":
+			if (CheckAttribute(pchar, "perks.list." + DL_FlagPerk(sti(NPChar.nation))))
+			{
+				dialog.text = DL_FM_T("dl_fm_have", "");
+				link.l1 = DL_FM_T("dl_fm_soido", "");
+				link.l1.go = "First time";
+				break;
+			}
+			dialog.text = DL_FM_T2("dl_fm_offer", XI_ConvertString(GetNationNameByType(sti(NPChar.nation))), "" + DL_FlagPrice(sti(NPChar.nation)));
+			if (sti(pchar.money) >= DL_FlagPrice(sti(NPChar.nation)))
+			{
+				link.l1 = DL_FM_T("dl_fm_money", "");
+				link.l1.go = "DL_BuyFlag_Done";
+			}
+			link.l2 = DL_FM_T("dl_fm_nottoday", "");
+			link.l2.go = "First time";
+		break;
+
+		case "DL_BuyFlag_Done":
+			AddMoneyToCharacter(pchar, 0 - DL_FlagPrice(sti(NPChar.nation)));
+			SetCharacterPerk(pchar, DL_FlagPerk(sti(NPChar.nation)));
+			dialog.text = DL_FM_T("dl_fm_done", "");
+			link.l1 = DL_FM_T("dl_fm_thanks", "");
+			link.l1.go = "First time";
+		break;
+
+		case  "Exit":
+#endreplace
+#find
+				Link.l2 = StringFromKey("Common_Shipyard_32");
+#replacewith
+				Link.l2 = StringFromKey("Common_Shipyard_32");
+				if (GetNationRelation2MainCharacter(sti(NPChar.nation)) != RELATION_ENEMY && !CheckAttribute(pchar, "perks.list." + DL_FlagPerk(sti(NPChar.nation))))
+				{
+					link.l14 = DL_FM_T("dl_fm_buyopt", "" + DL_FlagPrice(sti(NPChar.nation)));
+					link.l14.go = "DL_BuyFlag";
+				}
+#endreplace

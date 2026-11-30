@@ -1,0 +1,8 @@
+#find
+	initMainCharacterItem();
+	initMainCharacter_DLC_Rewards();
+#replacewith
+	initMainCharacterItem();
+	if (sti(pchar.money) < 5000) pchar.money = 5000; // Starting Boost: at least 5,000 silver
+	initMainCharacter_DLC_Rewards();
+#endreplace

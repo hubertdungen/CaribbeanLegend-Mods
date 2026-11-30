@@ -1,0 +1,14 @@
+#find
+void LAi_group_CheckGroupQuest(aref chr)
+#replacewith
+// DungenLabs Boarding Waves: every death in a boarding fight may call in a
+// fresh fighter from that side's reserve and test both crews' morale, before
+// the game checks whether the group is wiped out.
+void  LAi_group_CheckGroupQuest(aref chr)
+{
+	DL_BW_OnDeath(chr);
+	DL_BW_Base_CheckGroupQuest(chr);
+}
+
+void DL_BW_Base_CheckGroupQuest(aref chr)
+#endreplace

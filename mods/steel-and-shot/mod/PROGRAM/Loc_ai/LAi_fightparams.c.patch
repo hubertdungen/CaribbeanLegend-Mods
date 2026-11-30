@@ -1,0 +1,106 @@
+#find
+		dmg = dmg * (1.0 - stf(Items[sti(enemy.cirassId)].CirassLevel));
+#replacewith
+// DL Steel and Shot: cuts glance off plate, a heavy blow carries through.
+		float dlArm = stf(Items[sti(enemy.cirassId)].CirassLevel) * 2.0;
+		if (attackType == "break") dlArm = stf(Items[sti(enemy.cirassId)].CirassLevel);
+		if (dlArm > 0.85) dlArm = 0.85;
+		dmg = dmg * (1.0 - dlArm);
+#endreplace
+#find
+	dmg = dmg * kDmg;
+#replacewith
+	dmg = dmg * kDmg;
+	// DL Steel and Shot: every body is flesh. A cut takes nearly the same share of anyone's life,
+	// so rank and difficulty HP no longer make sponges. Any edge, a dagger too, cuts deep.
+	if (dmg > 0.0)
+	{
+		if (CheckAttribute(enemy, "chr_ai.hp_max"))
+		{
+			float dlPct = dmg / 100.0;
+			if (dlPct < 0.25) dlPct = 0.25;
+			if (attackType == "break") dlPct = dlPct * 1.6; // a heavy blow is a heavy blow
+			if (dlPct > 1.2) dlPct = 1.2;
+			// More life helps a little: a quarter of the body is the same for everyone.
+			dmg = dlPct * (0.75 * stf(enemy.chr_ai.hp_max) + 50.0);
+			// The player survives a single blow: one hit never takes more than 40% of his life (heavy 45%).
+			if (IsMainCharacter(enemy))
+			{
+				float dlCap = 0.40;
+				if (attackType == "break") dlCap = 0.45;
+				if (dmg > dlCap * stf(enemy.chr_ai.hp_max)) dmg = dlCap * stf(enemy.chr_ai.hp_max);
+			}
+		}
+		else
+		{
+			dmg = dmg * 1.6;
+		}
+	}
+	// DL Steel and Shot: a tired arm hits softer.
+	if (CheckAttribute(attack, "chr_ai.energy"))
+	{
+		float dlEn = stf(attack.chr_ai.energy) / LAi_GetCharacterMaxEnergy(attack);
+		if (dlEn < 0.0) dlEn = 0.0;
+		if (dlEn > 1.0) dlEn = 1.0;
+		dmg = dmg * (0.6 + 0.4 * dlEn);
+	}
+#endreplace
+#find
+        if(rand(1000) < stf(Items[sti(enemy.cirassId)].CirassLevel)*500) return;
+#replacewith
+float dlDeflect = 1100.0;
+		if (sType == MUSKET_ITEM_TYPE) dlDeflect = 250.0;
+		if (rand(1000) < stf(Items[sti(enemy.cirassId)].CirassLevel) * dlDeflect) return;
+#endreplace
+#find
+	dmg *= nShots;
+#replacewith
+	dmg *= nShots;
+	if (sType == MUSKET_ITEM_TYPE) dmg *= 1.5;
+	// DL Steel and Shot: a ball takes the same share of anyone's life, rank HP barely helps.
+	if (dmg > 0.0)
+	{
+		if (CheckAttribute(enemy, "chr_ai.hp_max"))
+		{
+			float dlShot = dmg / 100.0;
+			if (dlShot < 0.40) dlShot = 0.40;
+			dmg = dlShot * (0.75 * stf(enemy.chr_ai.hp_max) + 50.0);
+			// The player is a hero, not a target dummy: one ball never takes more than 40% of his life.
+			if (IsMainCharacter(enemy))
+			{
+				if (dmg > 0.40 * stf(enemy.chr_ai.hp_max)) dmg = 0.40 * stf(enemy.chr_ai.hp_max);
+			}
+		}
+	}
+#endreplace
+#find
+	return curEnergy + dltTime * dltep;
+#replacewith
+	if (CheckAttribute(chr, "cirassId")) dltep = dltep * (1.0 - stf(Items[sti(chr.cirassId)].CirassLevel));
+	return dltep * dltTime + curEnergy;
+#endreplace
+#find
+	charge_dlt = charge_dlt*(1.0 + 0.3*skill);//boal
+#replacewith
+	charge_dlt = charge_dlt*(1.0 + 0.15*skill); // DL Steel and Shot
+#endreplace
+#find
+		damage *= Bring2Range(0.75, 1.5, 0.0, fMaxTime, fAimingTime);
+#replacewith
+		damage *= Bring2Range(1.0, 1.5, 0.0, fMaxTime, fAimingTime); // DL Steel and Shot: a snap shot is not a weaker ball, it just aims worse
+#endreplace
+#find
+	float damage = LAi_GunCalcDamage(attack, enemy, sType, nShots);
+#replacewith
+	float damage = LAi_GunCalcDamage(attack, enemy, sType, nShots);
+	// DL Steel and Shot: applies to every shot, aimed or not.
+	// DL Steel and Shot: a ball that hits an NPC leaves it dead or dying. Body share 70-95% of max HP, +15% musket, cuirass softens it a little.
+	if (!IsMainCharacter(enemy) && CheckAttribute(enemy, "chr_ai.hp_max") && damage > 0.0)
+	{
+		float dlShare = 0.70 + rand(25) / 100.0; // a body hit takes most of his life, a head shot still kills
+		if (sType == MUSKET_ITEM_TYPE) dlShare = dlShare + 0.15;
+		if (CheckAttribute(enemy, "cirassId")) dlShare = dlShare - 0.5 * stf(Items[sti(enemy.cirassId)].CirassLevel); // plate softens it, it does not stop it
+		float dlLethal = dlShare * stf(enemy.chr_ai.hp_max);
+		if (damage < dlLethal) damage = dlLethal;
+	}
+#endreplace

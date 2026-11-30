@@ -1,0 +1,83 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_SP_T("dl_sp_affairs", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_SP_T("dl_sp_affairs_q", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_SP_T("dl_sp_never", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l1 = DL_SP_T("dl_sp_menu", "");
+			link.l1.go = "DL_ShoreParty";
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+
+		case "DL_ShoreParty":
+			iTemp = 0;
+			if (CheckAttribute(pchar, "DLShoreParty.want")) iTemp = sti(pchar.DLShoreParty.want);
+			dialog.text = DL_SP_T("dl_sp_ask", "" + iTemp);
+			link.l1 = DL_SP_T("dl_sp_0", "");
+			link.l1.go = "DL_ShoreParty_0";
+			link.l2 = DL_SP_T("dl_sp_1", "");
+			link.l2.go = "DL_ShoreParty_1";
+			link.l3 = DL_SP_T("dl_sp_2", "");
+			link.l3.go = "DL_ShoreParty_2";
+			link.l4 = DL_SP_T("dl_sp_3", "");
+			link.l4.go = "DL_ShoreParty_3";
+		break;
+
+		case "DL_ShoreParty_0":
+			DL_ShorePartySet(0);
+			AddDialogExitQuestFunction("DL_ShorePartyApply");
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_ShoreParty_1":
+			DL_ShorePartySet(1);
+			AddDialogExitQuestFunction("DL_ShorePartyApply");
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_ShoreParty_2":
+			DL_ShorePartySet(2);
+			AddDialogExitQuestFunction("DL_ShorePartyApply");
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_ShoreParty_3":
+			DL_ShorePartySet(3);
+			AddDialogExitQuestFunction("DL_ShorePartyApply");
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+#endreplace

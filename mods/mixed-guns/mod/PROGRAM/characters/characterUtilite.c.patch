@@ -1,0 +1,5 @@
+#find
+		loadSpace = GetCannonsNum(_refCharacter) * sti(Cannon.Weight);
+#replacewith
+		loadSpace = GetCannonsNum(_refCharacter) * sti(Cannon.Weight) + DL_MG_WeightDelta(_refCharacter); // DL Mixed Guns
+#endreplace

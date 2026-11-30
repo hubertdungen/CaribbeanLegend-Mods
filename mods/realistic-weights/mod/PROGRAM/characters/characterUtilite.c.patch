@@ -1,0 +1,211 @@
+#find
+// Cargo utilites
+#replacewith
+//  Cargo utilites
+// DungenLabs Crew Weight: cargo units taken by each man aboard (hammock, chest, water)
+#define DL_CREW_WEIGHT 1
+#endreplace
+
+#find
+int GetCargoLoad(ref _refCharacter)
+{
+	if(!CheckAttribute(_refCharacter,"Ship.Cargo.Load")) return 0;
+	int iLoad = sti(_refCharacter.Ship.Cargo.Load);
+	return iLoad;
+}
+#replacewith
+int  GetCargoLoad(ref _refCharacter)
+{
+	if(!CheckAttribute(_refCharacter,"Ship.Cargo.Load")) return 0;
+	if (!CheckAttribute(_refCharacter,"Ship.Cargo.DLCrewAtLoad")) DL_CW_Refresh(_refCharacter);
+	int iLoad = sti(_refCharacter.Ship.Cargo.Load);
+	// DungenLabs Crew Weight: the men aboard always count, also when the crew changed after the last recalculation
+	if (CheckAttribute(_refCharacter,"Ship.Cargo.DLCrewAtLoad"))
+	{
+		iLoad = iLoad + (GetCrewQuantity(_refCharacter) - sti(_refCharacter.Ship.Cargo.DLCrewAtLoad)) * DL_CREW_WEIGHT;
+	}
+	if (iLoad < 0) iLoad = 0;
+	return iLoad;
+}
+
+// DungenLabs Crew Weight -->
+int DL_CW_Weight()
+{
+	return DL_CREW_WEIGHT;
+}
+
+// how many more men fit in the free cargo space
+int DL_CW_CrewRoom(ref chr)
+{
+	return GetCargoFreeSpace(chr) / DL_CREW_WEIGHT;
+}
+
+void DL_CW_Refresh(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return;
+	if (!CheckAttribute(chr, "Ship.Cannons.Type")) return;
+	if (sti(chr.Ship.Type) == SHIP_NOTUSED) return;
+	RecalculateCargoLoad(chr);
+}
+
+// drop unlocked goods (trade goods first, shot and powder last) until crew + cargo fit; the crew is never cut
+void DL_CW_TrimCargo(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Cargo.Goods")) return;
+	if (!CheckAttribute(chr, "Ship.Cannons.Type")) return;
+	int iMax = GetCargoMaxSpace(chr);
+	int iOver = RecalculateCargoLoad(chr) - iMax;
+	if (iOver <= 0) return;
+	int iStart = iOver;
+	int i, q, w;
+	string sGood;
+	for (i = GOODS_QUANTITY - 1; i >= 0; i--)
+	{
+		if (iOver <= 0) break;
+		sGood = Goods[i].Name;
+		if (CheckAttribute(chr, "Ship.Cargo.Goods." + sGood + ".Lock")) continue;
+		q = GetCargoGoods(chr, i);
+		if (q <= 0) continue;
+		w = GetGoodWeightByType(i, q);
+		if (w <= iOver)
+		{
+			chr.Ship.Cargo.Goods.(sGood) = 0;
+		}
+		else
+		{
+			chr.Ship.Cargo.Goods.(sGood) = GetGoodQuantityByWeight(i, w - iOver);
+		}
+		iOver = RecalculateCargoLoad(chr) - iMax;
+	}
+	trace("DL_CW: trimmed cargo of " + chr.id + " by " + (iStart - iOver) + " units, crew " + GetCrewQuantity(chr) + ", load " + GetCargoLoad(chr) + "/" + iMax);
+}
+// DungenLabs Crew Weight <--
+#endreplace
+
+#find
+	loadSpace = loadSpace + GetCrewQuantity(_refCharacter);
+#replacewith
+	loadSpace = loadSpace + GetCrewQuantity(_refCharacter) * DL_CREW_WEIGHT;
+#endreplace
+
+#find
+	_refCharacter.Ship.Cargo.Load = loadSpace;
+	return loadSpace;
+#replacewith
+	_refCharacter.Ship.Cargo.Load  = loadSpace;
+	_refCharacter.Ship.Cargo.DLCrewAtLoad = GetCrewQuantity(_refCharacter);
+	return loadSpace;
+#endreplace
+
+#find
+	rChar.Ship.Cargo.Load = 0;
+#replacewith
+	rChar.Ship.Cargo.Load  = 0;
+	DeleteAttribute(rChar, "Ship.Cargo.DLCrewAtLoad");
+#endreplace
+
+#find
+#define DL_CREW_WEIGHT 1
+#replacewith
+#define DL_CREW_WEIGHT 2
+// DungenLabs Realistic Weights: share of the real historical gun weight (1 cargo unit = 1 cwt, about 50 kg)
+#define DL_RW_GUN_FACTOR 0.45
+#endreplace
+
+#find
+int RecalculateCargoLoad(ref _refCharacter)
+#replacewith
+int  RecalculateCargoLoad(ref _refCharacter)
+{
+	// DungenLabs Realistic Weights: the stock count plus the extra weight of realistic guns
+	int iLoad = DL_RW_RecalcBase(_refCharacter);
+	if (CheckAttribute(_refCharacter, "Ship.Cannons.Type")) iLoad = iLoad + DL_RW_GunExtra(_refCharacter);
+	_refCharacter.Ship.Cargo.Load = iLoad;
+	return iLoad;
+}
+
+int DL_RW_RecalcBase(ref _refCharacter)
+#endreplace
+
+#find
+	return makeint(fBonus * sti(RealShips[_ShipType].Capacity));
+}
+#replacewith
+	return makeint(fBonus * (sti(RealShips[_ShipType].Capacity) + DL_RW_HoldBonus(_ShipType))); // DungenLabs Realistic Weights
+}
+
+// DungenLabs Realistic Weights -->
+// weight in cargo units of one gun, from real cwt figures times DL_RW_GUN_FACTOR
+int DL_RW_GunWeightRef(ref rGun)
+{
+	if (!CheckAttribute(rGun, "caliber")) return 0;
+	int iReal = 0;
+	if (sti(rGun.type) == CANNON_NAME_CULVERINE)
+	{
+		switch (sti(rGun.caliber))
+		{
+			case 8: iReal = 24; break;
+			case 12: iReal = 38; break;
+			case 16: iReal = 48; break;
+			case 24: iReal = 60; break;
+			case 32: iReal = 66; break;
+		}
+	}
+	else
+	{
+		switch (sti(rGun.caliber))
+		{
+			case 3: iReal = 7; break;
+			case 6: iReal = 18; break;
+			case 8: iReal = 20; break;
+			case 12: iReal = 32; break;
+			case 16: iReal = 40; break;
+			case 20: iReal = 45; break;
+			case 24: iReal = 50; break;
+			case 32: iReal = 55; break;
+			case 36: iReal = 72; break;
+			case 42: iReal = 75; break;
+			case 48: iReal = 85; break;
+		}
+	}
+	if (iReal <= 0) return sti(rGun.Weight);
+	return makeint(iReal * DL_RW_GUN_FACTOR + 0.5);
+}
+
+int DL_RW_GunWeight(int iCannonType)
+{
+	if (iCannonType < 0 || iCannonType == CANNON_TYPE_NONECANNON) return 0;
+	return DL_RW_GunWeightRef(&Cannon[iCannonType]);
+}
+
+// extra load of the mounted guns over their stock weight
+int DL_RW_GunExtra(ref chr)
+{
+	int iType = sti(chr.Ship.Cannons.Type);
+	if (iType == CANNON_TYPE_NONECANNON) return 0;
+	ref rGun = GetCannonByType(iType);
+	return GetCannonsNum(chr) * (DL_RW_GunWeightRef(rGun) - sti(rGun.Weight));
+}
+
+// weight per unit of a good, spare guns in the hold weigh like mounted ones
+float DL_RW_GoodWeight(int iGood)
+{
+	if (CheckAttribute(&Goods[iGood], "CannonIdx")) return makefloat(DL_RW_GunWeight(sti(Goods[iGood].CannonIdx)));
+	return stf(Goods[iGood].Weight);
+}
+
+// extra hold for the ship types that could not carry guns, men and a month of food with a quarter of the hold free
+int DL_RW_HoldBonus(int iReal)
+{
+	if (iReal < 0) return 0;
+	if (!CheckAttribute(&RealShips[iReal], "BaseName")) return 0;
+	switch (RealShips[iReal].BaseName)
+	{
+		case "Manowar": return 760; break;
+		case "Santisima": return 660; break;
+		case "SoleyRu": return 150; break;
+	}
+	return 0;
+}
+// DungenLabs Realistic Weights <--
+#endreplace

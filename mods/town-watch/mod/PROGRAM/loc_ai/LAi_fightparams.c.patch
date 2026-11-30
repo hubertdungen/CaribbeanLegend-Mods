@@ -1,0 +1,6 @@
+#find
+void LAi_SetResultOfDeath(ref attack, ref enemy, bool isSetBalde)
+#replacewith
+// DungenLabs Town Watch: the base rules now live here, LAi_groups.c wraps them.
+void DL_SetResultOfDeath_Base(ref attack, ref enemy, bool isSetBalde)
+#endreplace

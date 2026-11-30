@@ -1,0 +1,10 @@
+#find
+			if(QtyMax > 0)
+			{
+				if(nQty >= QtyMax)
+#replacewith
+			QtyMax = DL_CW_CrewRoom(refCharacter); // DungenLabs Crew Weight
+			if (QtyMax > 0)
+			{
+				if(nQty >= QtyMax)
+#endreplace

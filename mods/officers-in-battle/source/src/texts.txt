@@ -1,0 +1,21 @@
+menu|My officers in battle.|Мои офицеры в бою.
+nonav|I have no navigator.|У меня нет штурмана.
+nav_fights|#1# as navigator fights the ship when enemies are near.|#1# в роли штурмана ведёт корабль в бой, когда рядом враги.
+nav_leaves|#1# as navigator leaves the helm to me.|#1# в роли штурмана оставляет штурвал мне.
+nogun|I have no gunner.|У меня нет канонира.
+gun_fires|#1# as gunner fires the broadsides when an enemy is in the arc.|#1# в роли канонира стреляет бортовыми залпами, когда враг в секторе обстрела.
+gun_waits|#1# as gunner waits for my order to fire.|#1# в роли канонира ждёт моего приказа открыть огонь.
+note|With a navigator who can take the helm, my own ship takes the battle orders a companion takes. Steering or changing sail takes the helm back.|Если штурман может встать к штурвалу, мой корабль выполняет боевые приказы так же, как корабли эскадры. Стоит мне повернуть штурвал или изменить паруса, и штурвал снова у меня.
+l1a|The navigator leaves the helm to me.|Штурман оставляет штурвал мне.
+l1b|In battle my navigator takes the helm and fights the ship.|В бою штурман встаёт к штурвалу и ведёт корабль.
+l2a|The gunner waits for my order to fire.|Канонир ждёт моего приказа открыть огонь.
+l2b|In battle my gunner fires the broadsides on his own.|В бою канонир сам стреляет бортовыми залпами.
+all|That is all.|Это всё.
+carry|#1# has the helm and carries out your order. Steer or change sail to take it back.|#1# у штурвала и выполняет ваш приказ. Поверните штурвал или измените паруса, чтобы забрать его обратно.
+back|You take the helm back. Your navigator leaves it to you until you give him an order or the next battle.|Вы снова у штурвала. Штурман оставит его вам, пока вы не отдадите ему приказ или не начнётся следующий бой.
+noenemy|No enemy in sight. Your navigator gives you back the helm.|Враг не виден. Штурман возвращает вам штурвал.
+takes|#1# takes the helm and fights the ship. Give him orders from the battle menu, or steer to take the helm back.|#1# встаёт к штурвалу и ведёт корабль в бой. Отдавайте ему приказы из боевого меню или поверните штурвал, чтобы забрать его.
+hold|Your gunners hold fire: the #1# is in the line.|Канониры придерживают огонь: «#1#» на линии огня.
+affairs|My own arrangements.|Мои личные дела.
+affairs_q|My own arrangements. What do I want to settle?|Мои личные дела. Что я хочу уладить?
+never|Never mind.|Неважно.

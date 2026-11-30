@@ -1,0 +1,6 @@
+#find
+	Ball_AddBall(aCharacter, fX, fY, fZ, fSpeedV0, fFireDirection, fFireHeightAngle, fCannonDirAng, fMaxFireDistance, bMode, bort);
+#replacewith
+	if (DL_OB_HoldFire(aCharacter, fX, fZ, fFireDirection, fMaxFireDistance)) return; // DL Officers in Battle: never through a friendly ship
+	Ball_AddBall(aCharacter, fX, fY, fZ, fSpeedV0, fFireDirection, fFireHeightAngle, fCannonDirAng, fMaxFireDistance,  bMode, bort);
+#endreplace

@@ -1,0 +1,6 @@
+#find
+	    SetCannonsToBort(chr, "lcannon", lb);
+#replacewith
+	    SetCannonsToBort(chr, "lcannon", lb);
+	    DL_MG_FillChase(chr, fb, bb); // DL Mixed Guns
+#endreplace

@@ -1,0 +1,30 @@
+#find
+		BattleInterface.Commands.PearlSweeps.enable		= NH_CanPearlSweeps(); // CSP (mod)
+        BattleInterface.Commands.SailTowards.enable		= false;
+#replacewith
+		BattleInterface.Commands.PearlSweeps.enable		= NH_CanPearlSweeps(); // CSP (mod)
+        BattleInterface.Commands.SailTowards.enable		= false;
+		DL_OB_MainCommands(); // DL Officers in Battle: companion orders for your own ship
+#endreplace
+#find
+	string alternativeCommand;
+#replacewith
+	string alternativeCommand;
+	if (charIdx == nMainCharacterIndex) DL_OB_PreOrder(commandName); // DL Officers in Battle
+#endreplace
+#find
+void BI_InitializeCommands()
+#replacewith
+// DL Officers in Battle: with a navigator who can take the helm, your own ship gets the companion battle orders.
+void DL_OB_MainCommands()
+{
+	if (!DL_OB_CanCommand()) return;
+	BattleInterface.Commands.SailTowards.enable = true;
+	BattleInterface.Commands.SailAway.enable = true;
+	BattleInterface.Commands.HeaveToDrift.enable = true;
+	BattleInterface.Commands.Attack.enable = bAttack;
+	BattleInterface.Commands.Defend.enable = bDefend;
+}
+
+void  BI_InitializeCommands()
+#endreplace

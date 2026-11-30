@@ -1,0 +1,11 @@
+#find
+	float	fLoad = Clampf(stf(refCharacter.Ship.Cargo.Load) / stf(rShip.Capacity));
+#replacewith
+	float	fLoad = Clampf(stf(GetCargoLoad(refCharacter)) / stf(rShip.Capacity)); // DungenLabs Crew Weight
+#endreplace
+
+#find
+	float fLoad = Clampf(stf(refCharacter.Ship.Cargo.Load) / stf(rShip.Capacity));
+#replacewith
+	float fLoad = Clampf(stf(GetCargoLoad(refCharacter)) / stf(rShip.Capacity)); // DungenLabs Crew Weight
+#endreplace

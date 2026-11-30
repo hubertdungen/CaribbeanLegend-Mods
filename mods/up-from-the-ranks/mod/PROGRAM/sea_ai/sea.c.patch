@@ -1,0 +1,6 @@
+#find
+	            if (i > 0 && GetMinCrewQuantity(chref) > GetCrewQuantity(chref))
+#replacewith
+	            // DungenLabs Up from the Ranks: an undermanned ship with 3 or more men may still sail to a port.
+	            if (i > 0 && GetCrewQuantity(chref) < 3 && GetMinCrewQuantity(chref) > GetCrewQuantity(chref))
+#endreplace

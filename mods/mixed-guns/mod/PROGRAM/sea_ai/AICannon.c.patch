@@ -1,0 +1,12 @@
+#find
+	float	fReloadTime = GetCannonReloadTime(rCannon); // boal 28.01.03 - 09.02.05
+#replacewith
+	float	fReloadTime = GetCannonReloadTime(rCannon); // boal 28.01.03 - 09.02.05
+	fReloadTime = DL_MG_ReloadTime(aCharacter, fReloadTime); // DL Mixed Guns: the gun that just fired sets its own reload
+#endreplace
+#find
+	if (CheckAttribute(aCharacter, "AoP_NoShipFire")) return;
+#replacewith
+	if (CheckAttribute(aCharacter, "AoP_NoShipFire")) return;
+	DL_MG_NoteFire(aCharacter, bort); // DL Mixed Guns
+#endreplace

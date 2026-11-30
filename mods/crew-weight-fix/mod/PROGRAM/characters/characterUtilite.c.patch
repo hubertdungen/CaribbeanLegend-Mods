@@ -1,0 +1,105 @@
+#find
+// Cargo utilites
+#replacewith
+//  Cargo utilites
+// DungenLabs Crew Weight: cargo units taken by each man aboard (hammock, chest, water)
+#define DL_CREW_WEIGHT 1
+#endreplace
+
+#find
+int GetCargoLoad(ref _refCharacter)
+{
+	if(!CheckAttribute(_refCharacter,"Ship.Cargo.Load")) return 0;
+	int iLoad = sti(_refCharacter.Ship.Cargo.Load);
+	return iLoad;
+}
+#replacewith
+int  GetCargoLoad(ref _refCharacter)
+{
+	if(!CheckAttribute(_refCharacter,"Ship.Cargo.Load")) return 0;
+	if (!CheckAttribute(_refCharacter,"Ship.Cargo.DLCrewAtLoad")) DL_CW_Refresh(_refCharacter);
+	int iLoad = sti(_refCharacter.Ship.Cargo.Load);
+	// DungenLabs Crew Weight: the men aboard always count, also when the crew changed after the last recalculation
+	if (CheckAttribute(_refCharacter,"Ship.Cargo.DLCrewAtLoad"))
+	{
+		iLoad = iLoad + (GetCrewQuantity(_refCharacter) - sti(_refCharacter.Ship.Cargo.DLCrewAtLoad)) * DL_CREW_WEIGHT;
+	}
+	if (iLoad < 0) iLoad = 0;
+	return iLoad;
+}
+
+// DungenLabs Crew Weight -->
+int DL_CW_Weight()
+{
+	return DL_CREW_WEIGHT;
+}
+
+// how many more men fit in the free cargo space
+int DL_CW_CrewRoom(ref chr)
+{
+	return GetCargoFreeSpace(chr) / DL_CREW_WEIGHT;
+}
+
+void DL_CW_Refresh(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Type")) return;
+	if (!CheckAttribute(chr, "Ship.Cannons.Type")) return;
+	if (sti(chr.Ship.Type) == SHIP_NOTUSED) return;
+	RecalculateCargoLoad(chr);
+}
+
+// drop unlocked goods (trade goods first, shot and powder last) until crew + cargo fit; the crew is never cut
+void DL_CW_TrimCargo(ref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Cargo.Goods")) return;
+	if (!CheckAttribute(chr, "Ship.Cannons.Type")) return;
+	int iMax = GetCargoMaxSpace(chr);
+	int iOver = RecalculateCargoLoad(chr) - iMax;
+	if (iOver <= 0) return;
+	int iStart = iOver;
+	int i, q, w;
+	string sGood;
+	for (i = GOODS_QUANTITY - 1; i >= 0; i--)
+	{
+		if (iOver <= 0) break;
+		sGood = Goods[i].Name;
+		if (CheckAttribute(chr, "Ship.Cargo.Goods." + sGood + ".Lock")) continue;
+		q = GetCargoGoods(chr, i);
+		if (q <= 0) continue;
+		w = GetGoodWeightByType(i, q);
+		if (w <= iOver)
+		{
+			chr.Ship.Cargo.Goods.(sGood) = 0;
+		}
+		else
+		{
+			chr.Ship.Cargo.Goods.(sGood) = GetGoodQuantityByWeight(i, w - iOver);
+		}
+		iOver = RecalculateCargoLoad(chr) - iMax;
+	}
+	trace("DL_CW: trimmed cargo of " + chr.id + " by " + (iStart - iOver) + " units, crew " + GetCrewQuantity(chr) + ", load " + GetCargoLoad(chr) + "/" + iMax);
+}
+// DungenLabs Crew Weight <--
+#endreplace
+
+#find
+	loadSpace = loadSpace + GetCrewQuantity(_refCharacter);
+#replacewith
+	loadSpace = loadSpace + GetCrewQuantity(_refCharacter) * DL_CREW_WEIGHT;
+#endreplace
+
+#find
+	_refCharacter.Ship.Cargo.Load = loadSpace;
+	return loadSpace;
+#replacewith
+	_refCharacter.Ship.Cargo.Load  = loadSpace;
+	_refCharacter.Ship.Cargo.DLCrewAtLoad = GetCrewQuantity(_refCharacter);
+	return loadSpace;
+#endreplace
+
+#find
+	rChar.Ship.Cargo.Load = 0;
+#replacewith
+	rChar.Ship.Cargo.Load  = 0;
+	DeleteAttribute(rChar, "Ship.Cargo.DLCrewAtLoad");
+#endreplace

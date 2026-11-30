@@ -1,0 +1,108 @@
+#find
+int Ship_FindOtherBallType(ref rCharacter, float fMinEnemyDistance, bool bBalls, bool bBombs, bool bGrapes, bool bKnippels)
+#replacewith
+// DungenLabs: smart ammunition. Every reload the AI captain scores the four
+// loads it has enough of for the situation in front of him, then leans on his
+// nation's doctrine. Returns -2 to fall back to vanilla.
+float DL_AmmoPick(int type, int current, float score, ref best, float bestScore)
+{
+	if (type == current) score = score + 0.15;
+	if (score > bestScore) { best = type; return score; }
+	return bestScore;
+}
+
+int DL_AmmoByRole(ref chr, ref target, float dist, float range, bool bBalls, bool bBombs, bool bGrapes, bool bKnippels)
+{
+	if (sti(chr.index) == GetMainCharacterIndex() || IsCompanion(chr)) return -2;
+	if (range <= 0.0) return -2;
+
+	string doc = NationShortName(sti(chr.nation));
+	if (sti(chr.nation) == PIRATE) doc = "pir";
+	if (CheckAttribute(chr, "EncType"))
+	{
+		if (chr.EncType == "pirate") doc = "pir";
+		if (chr.EncType == "trade") doc = "trade";
+	}
+
+	float d = dist / range;
+	bool sailsUp = false;
+	if (sti(target.ship.sp) > 30 && ShipSailState(sti(target.index)) >= 0.5) sailsUp = true;
+	float th = makefloat(GetHullPercent(target));
+	float oh = makefloat(GetHullPercent(chr));
+	float tc = makefloat(GetCrewQuantity(target));
+	if (tc < 1.0) tc = 1.0;
+	float crewRatio = makefloat(GetCrewQuantity(chr)) / tc;
+
+	// Boarding needs the men for it. Doctrine moves the bar.
+	float boardBar = 1.3;
+	if (doc == "spa" || doc == "por") boardBar = 1.0;
+	if (doc == "pir") boardBar = 0.9;
+	bool wantBoard = false;
+	if (crewRatio >= boardBar) wantBoard = true;
+	if (doc == "trade") wantBoard = false;
+	bool fleeing = false;
+	if (oh < 35.0 && crewRatio < 1.0) fleeing = true;
+	if (doc == "trade") fleeing = true;
+
+	float sB = 1.0;
+	float sK = 0.0;
+	float sM = 0.0;
+	float sG = -0.5;
+
+	if (d <= 0.75 && sailsUp) sK = sK + 0.6;
+	if (d <= 0.5) sM = sM + 0.8;
+	if (d <= 0.25) sG = sG + 0.9;
+	if (d <= 0.25 && th < 50.0) sG = sG + 0.6;
+
+	if (wantBoard)
+	{
+		if (d <= 0.85 && sailsUp) sK = sK + 0.5;
+		if (d <= 0.35) sG = sG + 1.0;
+		sM = sM - 0.5;
+	}
+	else
+	{
+		sG = sG - 0.6;
+		if (crewRatio < 0.7) sM = sM + 0.3;
+	}
+	if (fleeing)
+	{
+		if (d <= 0.9 && sailsUp) sK = sK + 0.9;
+		sB = sB - 0.3;
+		if (d > 0.15) sG = sG - 1.0;
+	}
+
+	if (doc == "eng") { sB = sB + 0.4; sM = sM + 0.3; }
+	if (doc == "fra") { sK = sK + 0.6; }
+	if (doc == "spa" || doc == "por") { sG = sG + 0.5; }
+	if (doc == "hol") { sB = sB + 0.2; sK = sK + 0.3; }
+	if (doc == "pir") { sM = sM - 0.6; sK = sK + 0.3; }
+
+	int current = sti(chr.Ship.Cannons.Charge.Type);
+	int best = -1;
+	float bestScore = -100.0;
+	if (bBalls) bestScore = DL_AmmoPick(GOOD_BALLS, current, sB, &best, bestScore);
+	if (bKnippels) bestScore = DL_AmmoPick(GOOD_KNIPPELS, current, sK, &best, bestScore);
+	if (bBombs) bestScore = DL_AmmoPick(GOOD_BOMBS, current, sM, &best, bestScore);
+	if (bGrapes) bestScore = DL_AmmoPick(GOOD_GRAPES, current, sG, &best, bestScore);
+	if (best < 0) return -2;
+
+	float mod = 1.0;
+	if (best == GOOD_KNIPPELS) mod = 0.8;
+	if (best == GOOD_BOMBS) mod = 0.6;
+	if (best == GOOD_GRAPES) mod = 0.3;
+	if (wantBoard && best != GOOD_BALLS) mod = mod * 0.8;
+	if (fleeing) mod = 1.0;
+	chr.Ship.SeaAI.Init.AttackDistance = range * mod / (1.4 + frandSmall(3.0));
+	return best;
+}
+
+int  Ship_FindOtherBallType(ref rCharacter, float fMinEnemyDistance, bool bBalls, bool bBombs, bool bGrapes, bool bKnippels)
+#endreplace
+#find
+		float fRangeModifier = 1.0;
+#replacewith
+		float fRangeModifier = 1.0;
+		int dlAmmo = DL_AmmoByRole(rCharacter, &characters[enemy], fMinEnemyDistance, range, bBalls, bBombs, bGrapes, bKnippels);
+		if (dlAmmo != -2) return dlAmmo;
+#endreplace

@@ -1,0 +1,3946 @@
+#find
+int inside_ecrew_1, inside_ecrew_2;
+#replacewith
+int inside_ecrew_1,  inside_ecrew_2; // DL
+
+// DungenLabs Boarding Waves: both sides fight with their real crew. The deck holds
+// a balanced share of each side; when a fighter falls, a man from his side's reserve
+// takes his place. A crew whose morale breaks surrenders or jumps overboard.
+#define DL_BW_DECK_SCALE 1.0 // fighters on deck, both sides together = vanilla deck cap * this
+#define DL_BW_FEARLESS   90  // crew morale at or above this never breaks (fight to the last man)
+bool   dl_bw_active = false;
+bool   dl_bw_deckOn = false;
+bool   dl_bw_reloadPosted = false;
+bool   dl_bw_mbroke = false;
+bool   dl_bw_ebroke = false;
+bool   dl_bw_ecanbreak = true;
+int    dl_bw_maxcrew = 0;
+int    dl_bw_limit = 0;
+int    dl_bw_mstart = 0;
+int    dl_bw_estart = 0;
+int    dl_bw_mdeck = 0;
+int    dl_bw_edeck = 0;
+int    dl_bw_in1 = 0;
+int    dl_bw_in2 = 0;
+int    dl_bw_efuture = 0;
+int    dl_bw_eprisoners = 0;
+string dl_bw_ploc = "loc";
+string dl_bw_eloc = "aloc";
+int    dl_bw_mspawned = 0; // reinforcements that came in this boarding, for the log
+int    dl_bw_espawned = 0;
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_grappleandboard\common.ini, #1# to #4# take the values.
+string DL_GB_Tx(string sKey, string s1, string s2, string s3, string s4)
+{
+	string s = StrReplaceAll(XI_ConvertString(sKey), "#1#", s1);
+	s = StrReplaceAll(s, "#2#", s2);
+	s = StrReplaceAll(s, "#3#", s3);
+	return StrReplaceAll(s, "#4#", s4);
+}
+
+int    dl_bw_jn = 0;      // companions whose crews joined this boarding
+int    dl_bw_jIdx[8];
+int    dl_bw_jMen[8];
+int    dl_bw_captured = -1; // enemy sailors taken at the end of a won boarding, -1 = not decided yet
+#endreplace
+#find
+	float rel;
+#replacewith
+	float  rel; // DL
+	DL_BW_Setup(echr, maxcrew, mcrew, ecrew, eclass);
+#endreplace
+#find
+        if (mcrew > maxcrew)
+#replacewith
+        if (mcrew > maxcrew && !dl_bw_active) // DL: real numbers, no clamp
+#endreplace
+#find
+        if (ecrew > maxcrew)
+#replacewith
+        if (ecrew > maxcrew && !dl_bw_active) // DL: real numbers, no clamp
+#endreplace
+#find
+	boarding_enemy_crew        = ecrew;
+#replacewith
+	boarding_enemy_crew = ecrew; // DL
+	if (dl_bw_active)
+	{
+		boarding_enemy_crew = ecrew - dl_bw_efuture; // the rest defends the lower decks
+		if (boarding_enemy_crew < 1) boarding_enemy_crew = 1;
+		if (dl_bw_takenWin) boarding_enemy_crew = 0; // taken by our companion: nobody left to fight
+	}
+#endreplace
+#find
+	Log_TestInfo("Location: " + locID + " Limit: " + limit);
+#replacewith
+	Log_TestInfo("Location: " + locID + " Limit: "  + limit);
+	DL_BW_DeckSetup(locIndex, limit);
+#endreplace
+#find
+			if(boarding_player_crew <= 0) break;
+#replacewith
+			if (boarding_player_crew <= 0) break;
+			if (dl_bw_active && (i - iPlayerCrewStart) >= dl_bw_mdeck) break; // DL: our share of the deck
+#endreplace
+#find
+		if (boarding_enemy_crew <= 0) break;
+#replacewith
+		if (boarding_enemy_crew <= 0)  break;
+		if (dl_bw_active && i >= dl_bw_edeck) break; // DL: their share of the deck
+#endreplace
+#find
+	if(Locations[boarding_location].boarding.nextdeck == "") canReload = false;
+#replacewith
+	if (Locations[boarding_location].boarding.nextdeck == "") canReload = false;
+	if (DL_KO_RetreatNow()) return; // DL: the boarding is lost, his men carried the knocked out captain back
+	DL_BW_NextDeckPool(); // DL: the next deck gets its own part of their crew
+	if (DL_KO_EndsBoarding()) // DL: won while the captain was knocked out, the ship is ours
+	{
+		canReload = false;
+		bCaptanSurrender = true;
+		DeleteAttribute(boarding_enemy, "ShipCabinLocationId");
+	}
+	if (dl_bw_active && dl_bw_ebroke) // DL: their crew broke, the captain gives up the ship
+	{
+		canReload = false;
+		bCaptanSurrender = true;
+		DeleteAttribute(boarding_enemy, "ShipCabinLocationId");
+	}
+#endreplace
+#find
+			SetCrewQuantity(boarding_enemy, MakeInt(boarding_enemy_base_crew*(rand(20)*0.01))); // раз кэп живой, то можно раненых воскресить
+#replacewith
+			if (dl_bw_active) SetCrewQuantity(boarding_enemy, DL_BW_TakePrisoners()); // DL: the survivors who did not get away
+			else SetCrewQuantity(boarding_enemy, MakeInt(boarding_enemy_base_crew * (rand(20)*0.01)));
+#endreplace
+#find
+	if(group != LAI_GROUP_BRDENEMY) return;
+#replacewith
+	if (group != LAI_GROUP_BRDENEMY) return;
+	if (DL_BW_OnGroupKilled()) return; // DL: a fresh wave climbs aboard
+#endreplace
+#find
+string LAi_GetBoardingModel(ref rCharacter, ref ani)
+#replacewith
+// ===================== DungenLabs Boarding Waves =====================
+void DL_BW_Setup(ref echr, int maxcrew, int mcrew, int ecrew, int eclass)
+{
+	dl_bw_active = false;
+	dl_bw_deckOn = false;
+	dl_bw_reloadPosted = false;
+	dl_bw_mbroke = false;
+	dl_bw_ebroke = false;
+	dl_bw_eprisoners = 0;
+	dl_bw_in1 = 0;
+	dl_bw_in2 = 0;
+	dl_bw_efuture = 0;
+	dl_bw_mspawned = 0;
+	dl_bw_espawned = 0;
+	dl_bw_mMushMade = 0;
+	dl_bw_eMushMade = 0;
+	dl_bw_mshare = DL_BW_MushShare(pchar);
+	dl_bw_eshare = DL_BW_MushShare(echr);
+	dl_bw_captured = -1;
+	dl_dn_eTaken = 0;
+	dl_dn_bid++;
+	DL_DN_Clear();
+	if (IsFort) return;
+	if (boarding_location_type != BRDLT_SHIP) return;
+	if (echr.id == "Royal_SanJacinto_Cap") return;
+	if (echr.id == "Royal_Margarita_Cap") return;
+	dl_bw_active = true;
+	dl_bw_maxcrew = maxcrew;
+	dl_bw_mstart = mcrew;
+	dl_bw_estart = ecrew;
+	dl_bw_ecanbreak = true;
+	if (CheckAttribute(echr, "DontRansackCaptain")) dl_bw_ecanbreak = false;
+	// lower decks: 1st-2nd rates have gun deck + hold, 3rd-6th one inside deck, 7th none
+	if (eclass <= 2)
+	{
+		dl_bw_in1 = makeint(ecrew * 0.3);
+		dl_bw_in2 = makeint(ecrew * 0.2);
+	}
+	else
+	{
+		if (eclass <= 6) dl_bw_in1 = makeint(ecrew * 0.3);
+	}
+	dl_bw_efuture = dl_bw_in1 + dl_bw_in2;
+	trace("DL waves: crews " + mcrew + " vs " + ecrew + ", deck cap " + maxcrew + ", below decks " + dl_bw_in1 + "/" + dl_bw_in2);
+}
+
+// our share of a deck with room for cap fighters: by crew size, but the bigger
+// side gets at most 2-3 more fighters than the smaller one. More if they cannot fill theirs.
+int DL_BW_Split(int cap, int m, int e)
+{
+	if (m + e <= 0) return 0;
+	int md = makeint(makefloat(cap) * makefloat(m) / makefloat(m + e) + 0.5);
+	int lo = makeint(makefloat(cap - 2) / 2.0);
+	int hi = cap - lo;
+	if (md < lo) md = lo;
+	if (md > hi) md = hi;
+	if (cap - md > e) md = cap - e;
+	if (md > m) md = m;
+	if (md < 0) md = 0;
+	return md;
+}
+
+void DL_BW_DeckSetup(int locIndex, int limit)
+{
+	dl_bw_reloadPosted = false;
+	dl_bw_deckOn = false;
+	dl_bw_limit = limit;
+	dl_bw_deckCleared = false;
+	DL_DN_Clear(); // a new deck: nobody lies on it yet
+	if (dl_ko_state == 3) dl_ko_state = 0; // one knock-out per deck, the cabin included
+	string sKind = "inside";
+	if (CheckAttribute(&Locations[locIndex], "UpDeckType")) sKind = "upper deck";
+	if (CheckAttribute(&Locations[locIndex], "CabinType")) sKind = "cabin";
+	int iDRC = 0;
+	if (CheckAttribute(boarding_enemy, "DontRansackCaptain")) iDRC = 1;
+	int iAct = 0;
+	if (dl_bw_active) iAct = 1;
+	int iShip = 0;
+	if (boarding_location_type == BRDLT_SHIP) iShip = 1;
+	trace("DL waves: enter " + Locations[locIndex].id + " (" + sKind + "), locators " + limit + ", waves active " + iAct + ", ship boarding " + iShip + ", never-surrender captain " + iDRC + ", enemy " + boarding_enemy.id);
+	if (!dl_bw_active) return;
+	dl_bw_mdeck = 0;
+	dl_bw_edeck = 99;
+	dl_cb_on = false;
+	if (CheckAttribute(&Locations[locIndex], "CabinType"))
+	{
+		DL_CB_Setup();
+		return;
+	}
+	dl_bw_ploc = "loc";
+	if (CheckAttribute(&Locations[locIndex], "UpDeckType")) dl_bw_ploc = ChooseShipUpDeck(pchar, boarding_enemy);
+	if (dl_bw_ploc == "loc") dl_bw_eloc = "aloc";
+	else dl_bw_eloc = "loc";
+	DL_BW_FindAnchors();
+	DL_BW_WaveStart();
+	// fighters on deck, both sides together: by deck size (small 20, medium 26, big 32, below decks 20)
+	int cap = 20;
+	if (limit >= 19) cap = 26;
+	if (limit >= 24) cap = 32;
+	if (cap > limit * 2) cap = limit * 2;
+	if (cap < 2) cap = 2;
+	int m = boarding_player_crew;
+	if (dl_bw_mbroke) m = 0;
+	dl_bw_mdeck = DL_BW_Split(cap, m, boarding_enemy_crew);
+	dl_bw_edeck = cap - dl_bw_mdeck;
+	// above limit the extra fighters come in through DL_BW_TopUp
+	if (dl_bw_edeck < 1) dl_bw_edeck = 1;
+	dl_bw_deckOn = true;
+	if (dl_bw_takenWin)
+	{
+		dl_bw_reloadPosted = true;
+		PostEvent("LAi_event_boarding_EnableReload", 1500); // nothing to fight: the deck is ours
+	}
+	trace("DL waves: " + Locations[locIndex].id + " on deck " + dl_bw_mdeck + " vs " + dl_bw_edeck + ", crews " + m + " vs " + boarding_enemy_crew);
+}
+
+// next inside deck gets its own part of their crew (called while boarding_location is still the deck just won)
+void DL_BW_NextDeckPool()
+{
+	if (!dl_bw_active) return;
+	if (dl_bw_ebroke)
+	{
+		boarding_enemy_crew = 1;
+		return;
+	}
+	if (CheckAttribute(&Locations[boarding_location], "UpDeckType"))
+	{
+		boarding_enemy_crew = dl_bw_in1;
+		dl_bw_in1 = 0;
+	}
+	else
+	{
+		boarding_enemy_crew = dl_bw_in2;
+		dl_bw_in2 = 0;
+	}
+	dl_bw_efuture = dl_bw_in1 + dl_bw_in2;
+	if (boarding_enemy_crew < 1) boarding_enemy_crew = 1;
+}
+
+bool DL_BW_IsDeckFighter(ref c, string grp)
+{
+	if (!CheckAttribute(c, "AboardFantom")) return false;
+	if (CheckAttribute(c, "CaptanId")) return false;
+	if (!CheckAttribute(c, "chr_ai.group")) return false;
+	if (c.chr_ai.group != grp) return false;
+	if (LAi_IsDead(c)) return false;
+	return true;
+}
+
+// the game's own perk musketeers stand apart from the waves; our musketeers (DLMush) are crew
+bool DL_BW_IsMusketeer(ref c)
+{
+	if (!CheckAttribute(c, "model.animation")) return false;
+	if (c.model.animation != "mushketer") return false;
+	if (CheckAttribute(c, "DLMush")) return false;
+	return true;
+}
+
+bool DL_BW_HasMushAnim(ref c)
+{
+	if (!CheckAttribute(c, "model.animation")) return false;
+	if (c.model.animation == "mushketer") return true;
+	return false;
+}
+
+// ============ DungenLabs Boarding Waves: musketeers in the crews ============
+// A share of each side fights as musketeers (the game's own boarding musketeer: musket model,
+// keeps its distance and shoots, fights with the musket when someone gets close).
+#define DL_BW_MUSH_MAX 12 // musketeers per side per boarding at most
+float dl_bw_mshare = 0.0;
+float dl_bw_eshare = 0.0;
+int   dl_bw_mMushMade = 0;
+int   dl_bw_eMushMade = 0;
+
+float DL_BW_MushShare(ref side)
+{
+	float s = 0.20 + 0.01 * rand(10);
+	if (CheckAttribute(side, "Ship.Mode"))
+	{
+		if (side.Ship.Mode == "War") s = s + 0.10;
+		if (side.Ship.Mode == "Trade") s = s - 0.10;
+	}
+	if (CheckAttribute(side, "CrewType.Skel")) s = 0.0;
+	if (s < 0.0) s = 0.0;
+	return s;
+}
+
+int DL_BW_CountMush(string grp)
+{
+	int i, idx;
+	int n = 0;
+	ref c;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "DLMush")) continue;
+		if (!DL_BW_IsDeckFighter(c, grp)) continue;
+		n++;
+	}
+	return n;
+}
+
+// does this side want one more musketeer on deck right now
+bool DL_BW_WantMush(bool bPlayer)
+{
+	string grp = LAI_GROUP_BRDENEMY;
+	float share = dl_bw_eshare;
+	int deck = dl_bw_edeck;
+	int made = dl_bw_eMushMade;
+	if (bPlayer)
+	{
+		grp = LAI_GROUP_PLAYER;
+		share = dl_bw_mshare;
+		deck = dl_bw_mdeck;
+		made = dl_bw_mMushMade;
+	}
+	if (share <= 0.0) return false;
+	if (made >= DL_BW_MUSH_MAX) return false;
+	int target = makeint(makefloat(deck) * share + 0.5);
+	if (DL_BW_CountMush(grp) >= target) return false;
+	return true;
+}
+
+bool DL_BW_MakeMusketeer(bool bPlayer, string loc)
+{
+	ref side = boarding_enemy;
+	string grp = LAI_GROUP_BRDENEMY;
+	if (bPlayer)
+	{
+		side = pchar;
+		grp = LAI_GROUP_PLAYER;
+	}
+	string model = LAi_GetBoardingMushketerModel(side);
+	if (model == "") return false;
+	ref chr = GetCharacter(NPC_GenerateCharacter("GenChar_", model, "man", "mushketer", 5, sti(side.nation), 0, false));
+	chr.id = "GenChar_" + chr.index;
+	chr.AboardFantom = true;
+	chr.DLMush = true;
+	chr.MusketerDistance = 8.0 + frand(6.0);
+	LAi_SetWarriorType(chr);
+	LAi_group_MoveCharacter(chr, grp);
+	ChangeCharacterAddressGroup(chr, loadedLocation.id, "rld", loc);
+	if (bPlayer)
+	{
+		SetFantomParamOur(chr, true);
+		boarding_player_crew = boarding_player_crew - 1;
+		dl_bw_mspawned++;
+		dl_bw_mMushMade++;
+	}
+	else
+	{
+		SetFantomParamEnemy(chr, true);
+		boarding_enemy_crew = boarding_enemy_crew - 1;
+		dl_bw_espawned++;
+		dl_bw_eMushMade++;
+	}
+	return true;
+}
+
+// the opening deck was placed by the vanilla loops with plain sailors: swap some for musketeers
+void DL_BW_SwapToMush(bool bPlayer)
+{
+	string grp = LAI_GROUP_BRDENEMY;
+	if (bPlayer) grp = LAI_GROUP_PLAYER;
+	int i, idx, victim;
+	int guard = 0;
+	ref c;
+	while (DL_BW_WantMush(bPlayer))
+	{
+		guard++;
+		if (guard > 8) break;
+		victim = -1;
+		for (i = 0; i < LAi_numloginedcharacters; i++)
+		{
+			idx = LAi_loginedcharacters[i];
+			if (idx < 0) continue;
+			if (idx == nMainCharacterIndex) continue;
+			c = &Characters[idx];
+			if (!DL_BW_IsDeckFighter(c, grp)) continue;
+			if (DL_BW_HasMushAnim(c)) continue;
+			victim = idx;
+			break;
+		}
+		if (victim < 0) break;
+		c = &Characters[victim];
+		LAi_group_MoveCharacter(c, LAI_GROUP_NEITRAL);
+		ChangeCharacterAddressGroup(c, "none", "", "");
+		if (bPlayer) boarding_player_crew = boarding_player_crew + 1;
+		else boarding_enemy_crew = boarding_enemy_crew + 1;
+		if (!DL_BW_SpawnOne(bPlayer, -1)) break;
+	}
+}
+
+int DL_BW_CountOnDeck(string grp)
+{
+	int i, idx;
+	int n = 0;
+	ref c;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		if (!DL_BW_IsDeckFighter(c, grp)) continue;
+		if (DL_BW_IsMusketeer(c)) continue;
+		n++;
+	}
+	return n;
+}
+
+// the broken side leaves the deck (surrenders / goes over the side); returns sailors removed
+int DL_BW_RemoveSide(string grp)
+{
+	int list[256];
+	int i, idx;
+	int n = 0;
+	int cnt = 0;
+	ref c;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		if (!DL_BW_IsDeckFighter(c, grp)) continue;
+		if (n < 256)
+		{
+			list[n] = idx;
+			n++;
+		}
+	}
+	for (i = 0; i < n; i++)
+	{
+		c = &Characters[list[i]];
+		if (!DL_BW_IsMusketeer(c)) cnt++;
+		LAi_group_MoveCharacter(c, LAI_GROUP_NEITRAL);
+		ChangeCharacterAddressGroup(c, "none", "", "");
+	}
+	return cnt;
+}
+
+// keep a free slot for new fighters: long fights leave many bodies (max MAX_CHARS_IN_LOC)
+void DL_BW_EnsureSlot(int exclIdx)
+{
+	int i, idx;
+	int nfree = 0;
+	int victim = -1;
+	ref c;
+	for (i = 0; i < MAX_CHARS_IN_LOC; i++)
+	{
+		idx = LOC_FANTOM_CHARACTERS + i;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "id"))
+		{
+			nfree++;
+			continue;
+		}
+		if (c.id == "")
+		{
+			nfree++;
+			continue;
+		}
+		if (!IsEntity(c))
+		{
+			nfree++;
+			continue;
+		}
+		if (victim < 0 && idx != exclIdx)
+		{
+			if (CheckAttribute(c, "AboardFantom"))
+			{
+				if (LAi_IsDead(c)) victim = idx;
+			}
+		}
+	}
+	if (nfree >= 4) return;
+	if (victim < 0) return;
+	c = &Characters[victim];
+	Dead_DelLoginedCharacter(c);
+	CharacterExitFromLocation(c);
+}
+
+// A man coming aboard appears on his own side. On the upper deck the two ships lie end to end
+// and the game's locator series loc*/aloc* are mixed along both; each ship is marked by its
+// musketeer posts (locmush*/alocmush*), so those are the anchors. Below decks there is one ship:
+// our anchor is where the player came in, theirs the locator furthest from it. Every crew
+// locator (both series) is measured along the line between the anchors: ours get the third
+// nearest our anchor, theirs the third nearest theirs. Random among the free ones.
+float dl_bw_ax = 0.0;
+float dl_bw_az = 0.0;
+float dl_bw_bx = 0.0;
+float dl_bw_bz = 0.0;
+bool  dl_bw_anchors = false;
+bool  dl_bw_mushAnchors = false;
+bool  dl_bw_sorted = false;
+
+float DL_BW_LocX(string loc)
+{
+	return stf(loadedLocation.locators.rld.(loc).x);
+}
+
+float DL_BW_LocZ(string loc)
+{
+	return stf(loadedLocation.locators.rld.(loc).z);
+}
+
+bool DL_BW_HasLoc(string loc)
+{
+	return CheckAttribute(loadedLocation, "locators.rld." + loc);
+}
+
+// called when a deck is set up (after the game placed the player)
+void DL_BW_FindAnchors()
+{
+	dl_bw_anchors = false;
+	dl_bw_mushAnchors = false;
+	dl_bw_sorted = false;
+	if (!IsEntity(loadedLocation)) return;
+	string pm1 = dl_bw_ploc + "mush1";
+	string pm2 = dl_bw_ploc + "mush2";
+	string em1 = dl_bw_eloc + "mush1";
+	string em2 = dl_bw_eloc + "mush2";
+	if (DL_BW_HasLoc(pm1))
+	{
+		if (DL_BW_HasLoc(em1))
+		{
+			dl_bw_ax = DL_BW_LocX(pm1);
+			dl_bw_az = DL_BW_LocZ(pm1);
+			dl_bw_bx = DL_BW_LocX(em1);
+			dl_bw_bz = DL_BW_LocZ(em1);
+			if (DL_BW_HasLoc(pm2))
+			{
+				dl_bw_ax = (dl_bw_ax + DL_BW_LocX(pm2)) / 2.0;
+				dl_bw_az = (dl_bw_az + DL_BW_LocZ(pm2)) / 2.0;
+			}
+			if (DL_BW_HasLoc(em2))
+			{
+				dl_bw_bx = (dl_bw_bx + DL_BW_LocX(em2)) / 2.0;
+				dl_bw_bz = (dl_bw_bz + DL_BW_LocZ(em2)) / 2.0;
+			}
+			dl_bw_anchors = true;
+			dl_bw_mushAnchors = true;
+		}
+	}
+	if (!dl_bw_anchors)
+	{
+		string hl = pchar.location.locator;
+		if (!DL_BW_HasLoc(hl)) return;
+		dl_bw_ax = DL_BW_LocX(hl);
+		dl_bw_az = DL_BW_LocZ(hl);
+		int k;
+		float d, dx, dz;
+		float dmax = -1.0;
+		string loc;
+		for (k = 0; k < 40; k++)
+		{
+			loc = "aloc" + k;
+			if (DL_BW_HasLoc(loc))
+			{
+				dx = DL_BW_LocX(loc) - dl_bw_ax;
+				dz = DL_BW_LocZ(loc) - dl_bw_az;
+				d = sqrt(dx * dx + dz * dz);
+				if (d > dmax)
+				{
+					dmax = d;
+					dl_bw_bx = DL_BW_LocX(loc);
+					dl_bw_bz = DL_BW_LocZ(loc);
+				}
+			}
+			loc = "loc" + k;
+			if (DL_BW_HasLoc(loc))
+			{
+				dx = DL_BW_LocX(loc) - dl_bw_ax;
+				dz = DL_BW_LocZ(loc) - dl_bw_az;
+				d = sqrt(dx * dx + dz * dz);
+				if (d > dmax)
+				{
+					dmax = d;
+					dl_bw_bx = DL_BW_LocX(loc);
+					dl_bw_bz = DL_BW_LocZ(loc);
+				}
+			}
+		}
+		if (dmax > 1.0) dl_bw_anchors = true;
+	}
+	if (dl_bw_anchors) trace("DL waves: " + loadedLocation.id + " sides, ours at (" + dl_bw_ax + ", " + dl_bw_az + ") theirs at (" + dl_bw_bx + ", " + dl_bw_bz + ")" + ", musket posts " + dl_bw_mushAnchors);
+}
+
+// 0 = at our anchor, 1 = at theirs
+float DL_BW_SideT(string loc)
+{
+	float vx = dl_bw_bx - dl_bw_ax;
+	float vz = dl_bw_bz - dl_bw_az;
+	float ll = vx * vx + vz * vz;
+	if (ll < 0.0001) return 0.5;
+	return ((DL_BW_LocX(loc) - dl_bw_ax) * vx + (DL_BW_LocZ(loc) - dl_bw_az) * vz) / ll;
+}
+
+// a free crew locator on our side (bPlayer) or theirs, "" if none at all
+string DL_BW_SidePick(bool bPlayer, int n)
+{
+	string cand[48];
+	int nc = 0;
+	int k, pass, tries;
+	float t, lim;
+	string loc;
+	if (n > 24) n = 24;
+	if (n < 1) n = 1;
+	if (!dl_bw_anchors)
+	{
+		string pre = dl_bw_eloc;
+		if (bPlayer) pre = dl_bw_ploc;
+		for (k = 0; k < n; k++)
+		{
+			loc = pre + k;
+			if (DL_BW_HasLoc(loc))
+			{
+				if (LAi_CheckLocatorFree("rld", loc)) return loc;
+			}
+		}
+		return "";
+	}
+	for (pass = 0; pass < 3; pass++)
+	{
+		lim = 0.34;
+		if (pass == 1) lim = 0.5;
+		if (pass == 2) lim = 1.1;
+		nc = 0;
+		for (k = 0; k < n; k++)
+		{
+			loc = "loc" + k;
+			if (DL_BW_HasLoc(loc))
+			{
+				t = DL_BW_SideT(loc);
+				if (!bPlayer) t = 1.0 - t;
+				if (t <= lim)
+				{
+					if (LAi_CheckLocatorFree("rld", loc))
+					{
+						cand[nc] = loc;
+						nc++;
+					}
+				}
+			}
+			loc = "aloc" + k;
+			if (DL_BW_HasLoc(loc))
+			{
+				t = DL_BW_SideT(loc);
+				if (!bPlayer) t = 1.0 - t;
+				if (t <= lim)
+				{
+					if (LAi_CheckLocatorFree("rld", loc))
+					{
+						cand[nc] = loc;
+						nc++;
+					}
+				}
+			}
+		}
+		if (nc > 0) return cand[rand(nc - 1)];
+	}
+	return "";
+}
+
+// kept for the callers: pre tells the side
+string DL_BW_SideLoc(string pre, string opp, int n)
+{
+	bool bPlayer = false;
+	if (pre == dl_bw_ploc) bPlayer = true;
+	string loc = DL_BW_SidePick(bPlayer, n);
+	if (loc == "")
+	{
+		int k;
+		for (k = 0; k < n; k++)
+		{
+			if (DL_BW_HasLoc(pre + k)) return pre + k;
+		}
+	}
+	return loc;
+}
+
+void DL_BW_TraceSpawn(bool bPlayer, string loc)
+{
+	string side = "theirs";
+	if (bPlayer) side = "ours";
+	if (!DL_BW_HasLoc(loc)) return;
+	trace("DL waves: spawn " + side + " at " + loc + " (" + DL_BW_LocX(loc) + ", " + DL_BW_LocZ(loc) + "), side " + DL_BW_SideT(loc) + ", anchors ours (" + dl_bw_ax + ", " + dl_bw_az + ") theirs (" + dl_bw_bx + ", " + dl_bw_bz + ")");
+}
+
+// first top-up of a deck: the game placed both crews mixed along the deck, send each man to his side
+void DL_BW_SortOpening()
+{
+	int i, idx;
+	ref c;
+	string loc;
+	bool bp;
+	if (dl_bw_sorted) return;
+	dl_bw_sorted = true;
+	if (!dl_bw_anchors) return;
+	int moved = 0;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		bp = true;
+		if (DL_BW_IsDeckFighter(c, LAI_GROUP_BRDENEMY)) bp = false;
+		else
+		{
+			if (!DL_BW_IsDeckFighter(c, LAI_GROUP_PLAYER)) continue;
+		}
+		if (DL_BW_IsMusketeer(c)) continue; // the game's own musketeers keep their posts
+		loc = DL_BW_SidePick(bp, dl_bw_limit);
+		if (loc == "") continue;
+		TeleportCharacterToLocator(c, "rld", loc);
+		moved++;
+	}
+	if (dl_bw_mushAnchors)
+	{
+		loc = DL_BW_SidePick(true, dl_bw_limit);
+		if (loc != "") TeleportCharacterToLocator(pchar, "rld", loc); // the player boards from his own ship
+	}
+	trace("DL waves: opening crews sent to their sides, " + moved + " men");
+}
+
+bool DL_BW_SpawnOne(bool bPlayer, int exclIdx)
+{
+	string model, ani, loc, pre, sTemp;
+	ref chr;
+	int k, tries, ihp;
+	int n = dl_bw_limit;
+	if (!IsEntity(loadedLocation)) return false;
+	if (n < 1) n = 1;
+	string opp = dl_bw_ploc;
+	if (bPlayer)
+	{
+		pre = dl_bw_ploc;
+		opp = dl_bw_eloc;
+	}
+	else pre = dl_bw_eloc;
+	loc = DL_BW_SideLoc(pre, opp, n);
+	if (loc != "") DL_BW_TraceSpawn(bPlayer, loc);
+	if (loc == "") return false;
+	DL_BW_EnsureSlot(exclIdx);
+	if (DL_BW_WantMush(bPlayer))
+	{
+		if (DL_BW_MakeMusketeer(bPlayer, loc))
+		{
+			SendMessage(&LAi_grp_relations, "s", "ResetWaveTime");
+			return true;
+		}
+	}
+	ani = "man";
+	if (bPlayer)
+	{
+		model = LAi_GetBoardingModel(pchar, &ani);
+		chr = LAi_CreateFantomCharacterEx(model, ani, "rld", loc);
+		LAi_group_MoveCharacter(chr, LAI_GROUP_PLAYER);
+		boarding_player_crew = boarding_player_crew - 1;
+		dl_bw_mspawned++;
+		SetFantomParamOur(chr, false);
+		SetNewModelToChar(chr);
+		chr.AboardFantom = true;
+	}
+	else
+	{
+		model = LAi_GetBoardingModel(boarding_enemy, &ani);
+		chr = LAi_CreateFantomCharacterEx(model, ani, "rld", loc);
+		chr.nation = boarding_enemy.nation;
+		if (HasSubStr(boarding_enemy.model, "merch_")) sTemp = "sailor_merchant";
+		else sTemp = GetModelType(model);
+		SetNPCModelUniq(chr, sTemp, MAN);
+		LAi_group_MoveCharacter(chr, LAI_GROUP_BRDENEMY);
+		boarding_enemy_crew = boarding_enemy_crew - 1;
+		dl_bw_espawned++;
+		SetFantomParamEnemy(chr, false);
+		SetNewModelToChar(chr);
+		chr.AboardFantom = true;
+		if (CheckAttribute(loadedLocation, "UpDeckType"))
+		{
+			ihp = makeint(LAi_GetCharacterHP(chr) * 0.85 + 0.5);
+			LAi_SetHP(chr, ihp, ihp);
+		}
+	}
+	LAi_SetWarriorTypeNoGroup(chr);
+	SendMessage(&LAi_grp_relations, "s", "ResetWaveTime");
+	return true;
+}
+
+// a crew breaks only when it has lost well over half its men (55% at no morale, 90% near
+// fearless) and the enemy outnumbers what it has left by at least 3 to 2
+bool DL_BW_Breaks(int morale, int startMen, float aliveMen, float oppMen)
+{
+	if (morale >= DL_BW_FEARLESS) return false;
+	if (startMen <= 0) return false;
+	if (aliveMen * 1.5 > oppMen) return false;
+	float loss = 1.0 - aliveMen / makefloat(startMen);
+	float thr = 0.55 + 0.35 * makefloat(morale) / makefloat(DL_BW_FEARLESS);
+	if (loss >= thr) return true;
+	return false;
+}
+
+void DL_BW_BreakPlayer()
+{
+	dl_bw_mbroke = true;
+	int n = DL_BW_RemoveSide(LAI_GROUP_PLAYER);
+	Log_Info(DL_GB_Tx("dl_gb_pbreak", "" + n, "" + boarding_player_crew, "", ""));
+	trace("DL waves: player crew broke, lost on deck " + n + ", reserve kept " + boarding_player_crew + ", reinforcements so far ours " + dl_bw_mspawned + " theirs " + dl_bw_espawned);
+}
+
+void DL_BW_BreakEnemy()
+{
+	dl_bw_ebroke = true;
+	int n = DL_BW_RemoveSide(LAI_GROUP_BRDENEMY);
+	dl_bw_eprisoners = n + boarding_enemy_crew + dl_bw_efuture; // survivors, split at the end of the boarding
+	boarding_enemy_crew = 0;
+	dl_bw_efuture = 0;
+	dl_bw_in1 = 0;
+	dl_bw_in2 = 0;
+	Log_Info(DL_GB_Tx("dl_gb_ebreak", "", "", "", ""));
+	trace("DL waves: enemy crew broke, survivors " + dl_bw_eprisoners + ", reinforcements so far ours " + dl_bw_mspawned + " theirs " + dl_bw_espawned);
+	if (!dl_bw_reloadPosted)
+	{
+		dl_bw_reloadPosted = true;
+		PostEvent("LAi_event_boarding_EnableReload", 2000);
+	}
+}
+
+void DL_BW_CheckMorale()
+{
+	if (!dl_bw_deckOn) return;
+	if (dl_bw_reloadPosted) return;
+	int mOn = DL_BW_CountOnDeck(LAI_GROUP_PLAYER);
+	int eOn = DL_BW_CountOnDeck(LAI_GROUP_BRDENEMY);
+	float mAlive = makefloat(mOn + boarding_player_crew);
+	float eAlive = makefloat(eOn + boarding_enemy_crew + dl_bw_efuture);
+	float mSide = mAlive + 1.0 + makefloat(boarding_officers); // you and your officers fight too
+	if (dl_bw_mbroke) mSide = 1.0 + makefloat(boarding_officers);
+	if (!dl_bw_mbroke)
+	{
+		if (DL_BW_Breaks(GetCharacterCrewMorale(pchar), dl_bw_mstart, mAlive, eAlive)) DL_BW_BreakPlayer();
+	}
+	if (!dl_bw_ebroke && dl_bw_ecanbreak)
+	{
+		if (DL_BW_Breaks(GetCharacterCrewMorale(boarding_enemy), dl_bw_estart, eAlive, mSide)) DL_BW_BreakEnemy();
+	}
+}
+
+// called from LAi_group_CheckGroupQuest on every death, before the group-wiped check
+void DL_BW_OnDeath(aref chr)
+{
+	if (!dl_bw_deckOn) return;
+	if (dl_bw_reloadPosted) return;
+	if (!LAi_IsBoardingProcess()) return;
+	if (!CheckAttribute(chr, "AboardFantom")) return;
+	if (CheckAttribute(chr, "CaptanId")) return;
+	if (!CheckAttribute(chr, "chr_ai.group")) return;
+	string grp = chr.chr_ai.group;
+	bool isMush = DL_BW_IsMusketeer(chr);
+	if (grp == LAI_GROUP_PLAYER)
+	{
+		if (!isMush && !dl_bw_mbroke && boarding_player_crew > 0) DL_BW_Owe(true);
+	}
+	else
+	{
+		if (grp != LAI_GROUP_BRDENEMY) return;
+		if (!isMush && !dl_bw_ebroke && boarding_enemy_crew > 0) DL_BW_Owe(false);
+	}
+	DL_BW_CheckMorale();
+}
+
+// their deck group is wiped out: send the next wave if they still have men, else let the deck end
+bool DL_BW_OnGroupKilled()
+{
+	if (dl_bw_reloadPosted) return true;
+	if (dl_bw_deckOn && !dl_bw_ebroke && boarding_enemy_crew > 0)
+	{
+		int k;
+		bool any = false;
+		int n = dl_bw_edeck;
+		if (n < 1) n = 1;
+		for (k = 0; k < n; k++)
+		{
+			if (boarding_enemy_crew < 1) break;
+			if (DL_BW_SpawnOne(false, -1)) any = true;
+		}
+		if (any)
+		{
+			LAi_group_SetCheckEvent(LAI_GROUP_BRDENEMY);
+			return true;
+		}
+	}
+	dl_bw_reloadPosted = true;
+	return false;
+}
+
+// Companions ordered to board the same ship join our boarding party when we board first.
+#define DL_BW_JOIN_DIST 300.0 // metres between the companion and the enemy ship
+int DL_BW_JoinCompanions(ref echr)
+{
+	int j, cn, men;
+	int sum = 0;
+	ref comp;
+	dl_bw_jn = 0;
+	if (IsFort) return 0;
+	if (echr.id == "Royal_SanJacinto_Cap") return 0;
+	if (echr.id == "Royal_Margarita_Cap") return 0;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		comp = GetCharacter(cn);
+		if (LAi_IsDead(comp)) continue;
+		DeleteAttribute(comp, "DLLate");
+		if (CheckAttribute(comp, "DLJoinAll"))
+		{
+			DeleteAttribute(comp, "DLJoinAll"); // was fighting or holding her: all hands come over
+		}
+		else
+		{
+			if (CheckAttribute(comp, "DLFight")) continue; // busy with another ship
+			if (!CheckAttribute(comp, "SeaAI.Task")) continue;
+			if (sti(comp.SeaAI.Task) != AITASK_ABORDAGE) continue;
+			if (!CheckAttribute(comp, "SeaAI.Task.Target")) continue;
+			if (comp.SeaAI.Task.Target == "") continue;
+			if (sti(comp.SeaAI.Task.Target) != sti(echr.index)) continue;
+			if (Ship_GetDistance2D(comp, echr) > DL_BW_JOIN_DIST)
+			{
+				DL_BW_ScheduleLate(comp, echr);
+				continue;
+			}
+		}
+		men = GetCrewQuantity(comp) - GetMinCrewQuantity(comp);
+		if (men <= 0) continue;
+		men = GetWeaponCrew(comp, men);
+		if (men <= 0) continue;
+		if (dl_bw_jn >= 8) break;
+		SetCrewQuantity(comp, GetCrewQuantity(comp) - men);
+		DL_BW_CapAboard(comp);
+		dl_bw_jIdx[dl_bw_jn] = cn;
+		dl_bw_jMen[dl_bw_jn] = men;
+		dl_bw_jn++;
+		sum = sum + men;
+		Log_Info(DL_GB_Tx("dl_gb_join", comp.Ship.Name, "" + men, "", ""));
+		trace("DL waves: companion " + comp.id + " (" + comp.Ship.Name + ") joins with " + men + " men");
+	}
+	return sum;
+}
+
+// a captain ordered to board her but still far off: he arrives later in the fight
+#define DL_BW_LATE_MAX_DIST 2500.0
+void DL_BW_ScheduleLate(ref comp, ref echr)
+{
+	float d = Ship_GetDistance2D(comp, echr);
+	if (d > DL_BW_LATE_MAX_DIST) return;
+	float v = 4.0;
+	if (CheckAttribute(comp, "Ship.Speed.z")) v = stf(comp.Ship.Speed.z);
+	if (v < 4.0) v = 4.0;
+	int eta = makeint((d / v + 20.0) * 1000.0);
+	comp.DLLate = sti(echr.index);
+	PostEvent("DL_BW_Late", eta, "l", sti(comp.index));
+	trace("DL waves: companion " + comp.id + " is " + makeint(d) + " m away, expected in " + (eta / 1000) + " s");
+}
+
+// The captain of a ship whose men join comes over with them and fights as one of ours.
+// He is protected like an officer (falls and gets up again instead of dying). Quest captains stay aboard.
+void DL_BW_CapAboard(ref comp)
+{
+	if (!GetRemovable(comp)) return;
+	if (CheckAttribute(comp, "DLBoardCap")) return;
+	comp.DLBoardCap = true;
+	comp.DLBoardCap.loc = "";
+	comp.DLBoardCap.grp = "";
+	comp.DLBoardCap.ltr = "";
+	if (CheckAttribute(comp, "location")) comp.DLBoardCap.loc = comp.location;
+	if (CheckAttribute(comp, "location.group")) comp.DLBoardCap.grp = comp.location.group;
+	if (CheckAttribute(comp, "location.locator")) comp.DLBoardCap.ltr = comp.location.locator;
+	comp.DLBoardCap.rp = "0";
+	if (CheckAttribute(comp, "chr_ai.roly_poly")) comp.DLBoardCap.rp = "1";
+	LAi_SetRolyPoly(comp, true);
+	LAi_SetCurHPMax(comp);
+}
+
+// every deck (from DL_BW_TopUp): our captains still standing come along
+void DL_BW_CapsToDeck()
+{
+	int k;
+	ref c;
+	string loc;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		c = GetCharacter(dl_bw_jIdx[k]);
+		if (!CheckAttribute(c, "DLBoardCap")) continue;
+		if (LAi_IsDead(c)) continue;
+		if (CheckAttribute(c, "location"))
+		{
+			if (c.location == loadedLocation.id) continue;
+		}
+		loc = DL_BW_SideLoc(dl_bw_ploc, dl_bw_eloc, dl_bw_limit);
+		if (loc == "") loc = dl_bw_ploc + "0";
+		ChangeCharacterAddressGroup(c, loadedLocation.id, "rld", loc);
+		LAi_SetWarriorType(c);
+		LAi_group_MoveCharacter(c, LAI_GROUP_PLAYER);
+		float cx, cy, cz;
+		cx = 0.0;
+		cy = 0.0;
+		cz = 0.0;
+		int ent = 0;
+		if (IsEntity(c))
+		{
+			ent = 1;
+			GetCharacterPos(c, &cx, &cy, &cz);
+		}
+		trace("DL waves: captain " + c.id + " fights on deck " + loadedLocation.id + " at " + loc + ", entity " + ent + ", pos (" + cx + ", " + cy + ", " + cz + "), location " + c.location + ", model " + c.model + "/" + c.model.animation);
+	}
+}
+
+// the boarding is over: captains back aboard their own ships, as they were
+void DL_BW_CapsHome()
+{
+	int k;
+	ref c;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		c = GetCharacter(dl_bw_jIdx[k]);
+		if (!CheckAttribute(c, "DLBoardCap")) continue;
+		c.location = c.DLBoardCap.loc;
+		c.location.group = c.DLBoardCap.grp;
+		c.location.locator = c.DLBoardCap.ltr;
+		if (c.DLBoardCap.rp == "0") LAi_SetRolyPoly(c, false);
+		if (CheckAttribute(c, "chr_ai.type"))
+		{
+			if (c.chr_ai.type == LAI_TYPE_INJURE) LAi_SetImmortal(c, false); // still lying down when it ended
+		}
+		DeleteAttribute(c, "DLBoardCap");
+		if (!LAi_IsDead(c)) LAi_SetCurHPMax(c);
+	}
+}
+
+// end of the boarding: survivors go back to their own ships, losses shared by how many each sent
+void DL_BW_ReturnCompanions(int survivors)
+{
+	if (dl_bw_jn <= 0)
+	{
+		DL_BW_ReturnBlades(); // our officers may have borrowed one
+		return;
+	}
+	float base = boarding_player_base_crew;
+	if (base < 1.0) base = 1.0;
+	int k, back;
+	int given = 0;
+	ref comp;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		comp = GetCharacter(dl_bw_jIdx[k]);
+		back = makeint(makefloat(survivors) * makefloat(dl_bw_jMen[k]) / base);
+		if (back > dl_bw_jMen[k]) back = dl_bw_jMen[k];
+		if (back < 0) back = 0;
+		SetCrewQuantityOverMax(comp, GetCrewQuantity(comp) + back);
+		given = given + back;
+		Log_Info(DL_GB_Tx("dl_gb_return", "" + back, "" + dl_bw_jMen[k], comp.Ship.Name, ""));
+		trace("DL waves: companion " + comp.id + " gets back " + back + " of " + dl_bw_jMen[k]);
+	}
+	SetCrewQuantityOverMax(pchar, survivors - given);
+	DL_BW_ReturnBlades();
+	DL_BW_CapsHome();
+	dl_bw_jn = 0;
+}
+
+// A won boarding: the enemy survivors (men who never reached the deck, lower decks, those who
+// surrendered) either get away over the side or are taken. 30% taken at base, more if their
+// crew broke or we heavily outnumber them, a little luck, always between 30% and 70%.
+// The taken ones become the enemy ship's crew for the capture screen (hire, slaves, kill, free).
+int DL_BW_TakePrisoners()
+{
+	if (dl_bw_captured >= 0) return dl_bw_captured;
+	if (dl_bw_takenPris >= 0)
+	{
+		dl_bw_captured = dl_bw_takenPris; // held aboard since our companion took her
+		dl_bw_takenPris = -1;
+		if (dl_bw_captured > 0) Log_Info(DL_GB_Tx("dl_gb_prisup", "" + dl_bw_captured, "", "", ""));
+		trace("DL waves: taken ship, prisoners " + dl_bw_captured);
+		return dl_bw_captured;
+	}
+	int surv = boarding_enemy_crew + dl_bw_efuture;
+	if (dl_bw_ebroke) surv = dl_bw_eprisoners;
+	surv = makeint(surv * boarding_enemy_crew_per_chr + 0.5);
+	if (surv < 0) surv = 0;
+	float ratio = makefloat(boarding_player_crew + 1) * boarding_player_crew_per_chr / makefloat(surv + 1);
+	float edge = (ratio - 1.0) / 3.0;
+	if (edge < 0.0) edge = 0.0;
+	if (edge > 0.3) edge = 0.3;
+	float frac = 0.3 + edge + 0.01 * (rand(20) - 10);
+	if (dl_bw_ebroke) frac = frac + 0.2;
+	if (frac < 0.3) frac = 0.3;
+	if (frac > 0.7) frac = 0.7;
+	dl_bw_captured = makeint(surv * frac + 0.5);
+	int gone = surv - dl_bw_captured;
+	dl_bw_captured = dl_bw_captured + dl_dn_eTaken; // their downed men cannot get away
+	surv = surv + dl_dn_eTaken;
+	string sBroke = "no";
+	if (dl_bw_ebroke) sBroke = "yes";
+	if (surv > 0) Log_Info(DL_GB_Tx("dl_gb_overboard", "" + gone, "" + dl_bw_captured, "", ""));
+	trace("DL waves: enemy survivors " + surv + ", " + gone + " overboard, " + dl_bw_captured + " taken (" + makeint(frac * 100.0) + "%, broke " + sBroke + ")");
+	return dl_bw_captured;
+}
+
+// ============ DungenLabs Boarding Waves: ships taken by companions ============
+// When a companion of ours wins a boarding the game sank the beaten ship (its drift code was
+// switched off: nothing could board a ship whose captain was dead). Here she stays afloat and
+// drifts, her captain and the men who surrendered held aboard, for the player to claim her.
+int  dl_bw_autoLeft = -1;   // men left on the losing side of the last NPC boarding
+bool dl_bw_takenWin = false; // the player is boarding a ship one of his companions already took
+int  dl_bw_takenPris = -1;
+
+// ============ DungenLabs Boarding Waves: boardings by our captains take time ============
+// When a captain of ours (or an enemy against one of ours) grapples a ship, the two ships lie
+// together and the fight runs in rounds every few seconds with the same numbers and quality as
+// DL_BW_AutoBattle. Other captains ordered to board her come alongside and join. The player can
+// board her at any moment and lead the fight with the numbers left. "Wait for me" holds her.
+#define DL_BF_MAX       4
+#define DL_BF_ROUND_MS  4000
+#define DL_BF_WAIT_SECS 150   // how long a captain holds a ship for the player
+#define DL_BF_APART     150.0 // ships further apart than this have broken free
+#define DL_BF_JOIN_DIST      90.0
+int   dl_bf_n = 0;
+int   dl_bf_e[4];
+int   dl_bf_a0[4];
+int   dl_bf_b0[4];
+int   dl_bf_wait[4];
+int   dl_bf_rounds[4];
+float dl_bf_la[4];
+float dl_bf_lb[4];
+bool  dl_bf_running = false;
+int   dl_bf_calls = 0; // AI calls since the last round: if rounds stop (a game loaded mid-fight) they restart
+
+// from the Ship_AutoAbordage wrapper: true = this ship is busy in a timed boarding
+bool DL_BF_Busy(ref r)
+{
+	if (dl_bf_n > 0)
+	{
+		dl_bf_calls++;
+		if (dl_bf_calls > 3000)
+		{
+			dl_bf_calls = 0;
+			dl_bf_running = true;
+			PostEvent("DL_BF_Round", DL_BF_ROUND_MS);
+		}
+	}
+	if (CheckAttribute(r, "DLFight"))
+	{
+		if (DL_BF_Find(sti(r.DLFight)) >= 0) return true;
+		DeleteAttribute(r, "DLFight"); // left over from a fight that no longer exists
+	}
+	if (DL_BF_Find(sti(r.index)) >= 0) return true;
+	return false;
+}
+
+int DL_BF_Find(int iEnemy)
+{
+	int s;
+	for (s = 0; s < dl_bf_n; s++)
+	{
+		if (dl_bf_e[s] == iEnemy) return s;
+	}
+	return -1;
+}
+
+bool DL_BF_IsOurs(ref c)
+{
+	if (sti(c.index) == nMainCharacterIndex) return false;
+	if (!IsCompanion(c)) return false;
+	return true;
+}
+
+// the captain of ours with most men in fight s, -1 if none
+int DL_BF_Primary(int s)
+{
+	int j, cn, best;
+	int most = -1;
+	ref c;
+	best = -1;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != dl_bf_e[s]) continue;
+		if (LAi_IsDead(c)) continue;
+		if (GetCrewQuantity(c) > most)
+		{
+			most = GetCrewQuantity(c);
+			best = cn;
+		}
+	}
+	return best;
+}
+
+int DL_BF_OurMen(int s)
+{
+	int j, cn;
+	int sum = 0;
+	ref c;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != dl_bf_e[s]) continue;
+		if (LAi_IsDead(c)) continue;
+		sum = sum + GetCrewQuantity(c);
+	}
+	return sum;
+}
+
+void DL_BF_Remove(int s)
+{
+	int j, cn;
+	ref c;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != dl_bf_e[s]) continue;
+		DeleteAttribute(c, "DLFight");
+	}
+	dl_bf_n--;
+	if (s < dl_bf_n)
+	{
+		dl_bf_e[s] = dl_bf_e[dl_bf_n];
+		dl_bf_a0[s] = dl_bf_a0[dl_bf_n];
+		dl_bf_b0[s] = dl_bf_b0[dl_bf_n];
+		dl_bf_wait[s] = dl_bf_wait[dl_bf_n];
+		dl_bf_rounds[s] = dl_bf_rounds[dl_bf_n];
+		dl_bf_la[s] = dl_bf_la[dl_bf_n];
+		dl_bf_lb[s] = dl_bf_lb[dl_bf_n];
+	}
+}
+
+void DL_BF_Join(int s, ref c)
+{
+	c.DLFight = dl_bf_e[s];
+	dl_bf_a0[s] = dl_bf_a0[s] + GetCrewQuantity(c);
+	Ship_SetTaskDrift(SECONDARY_TASK, sti(c.index));
+	Log_Info(DL_GB_Tx("dl_gb_alongside", c.Ship.Name, Characters[dl_bf_e[s]].Ship.Name, "", ""));
+	trace("DL timed boarding: " + c.id + " joins the fight on " + Characters[dl_bf_e[s]].id + " with " + GetCrewQuantity(c));
+}
+
+// from Ship_AutoAbordage: true = this boarding is now (or already) fought over time
+bool DL_BF_Start(ref rA, ref rB)
+{
+	ref comp, en;
+	bool ourAttack = false;
+	if (!bSeaActive) return false;
+	if (DL_BF_IsOurs(rA))
+	{
+		if (IsCompanion(rB)) return false;
+		comp = rA;
+		en = rB;
+		ourAttack = true;
+	}
+	else
+	{
+		if (!DL_BF_IsOurs(rB)) return false;
+		if (IsCompanion(rA)) return false;
+		comp = rB;
+		en = rA;
+	}
+	if (LAi_IsDead(en)) return false;
+	int s = DL_BF_Find(sti(en.index));
+	if (s >= 0)
+	{
+		if (!CheckAttribute(comp, "DLFight")) DL_BF_Join(s, comp);
+		return true;
+	}
+	if (CheckAttribute(comp, "DLFight"))
+	{
+		if (DL_BF_Find(sti(comp.DLFight)) >= 0) return true;
+		DeleteAttribute(comp, "DLFight"); // left over from a fight that no longer exists
+	}
+	DeleteAttribute(comp, "DLTooFew");
+	DeleteAttribute(comp, "DLBoardLater");
+	if (dl_bf_n >= DL_BF_MAX) return false; // too many at once: decided on the spot as before
+	s = dl_bf_n;
+	dl_bf_n++;
+	dl_bf_e[s] = sti(en.index);
+	dl_bf_a0[s] = GetCrewQuantity(comp);
+	dl_bf_b0[s] = GetCrewQuantity(en);
+	dl_bf_wait[s] = 0;
+	if (ourAttack)
+	{
+		if (DL_BW_BoardOrders() == 3) dl_bf_wait[s] = DL_BF_WAIT_SECS;
+	}
+	dl_bf_rounds[s] = 0;
+	dl_bf_la[s] = 0.7 + 0.6 * frnd();
+	dl_bf_lb[s] = 0.7 + 0.6 * frnd();
+	comp.DLFight = sti(en.index);
+	Ship_SetTaskDrift(SECONDARY_TASK, sti(comp.index));
+	Ship_SetTaskDrift(SECONDARY_TASK, sti(en.index));
+	if (dl_bf_wait[s] > 0) Log_Info(DL_GB_Tx("dl_gb_hold", comp.Ship.Name, en.Ship.Name, "", ""));
+	else Log_Info(DL_GB_Tx("dl_gb_fight", comp.Ship.Name, en.Ship.Name, "", ""));
+	trace("DL timed boarding: " + comp.id + " (" + dl_bf_a0[s] + ") vs " + en.id + " (" + dl_bf_b0[s] + "), wait " + dl_bf_wait[s]);
+	if (!dl_bf_running)
+	{
+		dl_bf_running = true;
+		PostEvent("DL_BF_Round", DL_BF_ROUND_MS);
+	}
+	return true;
+}
+
+// a fight that ends with no winner: nobody is left drifting, our captains go back to
+// the order they had (board her again) and she goes back to the fight
+void DL_BF_Release(int s)
+{
+	int j, cn;
+	ref c;
+	int e = dl_bf_e[s];
+	ref en = GetCharacter(e);
+	int last = -1;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != e) continue;
+		if (LAi_IsDead(c)) continue;
+		last = cn;
+		if (LAi_IsDead(en)) Ship_SetTaskDefend(SECONDARY_TASK, cn, nMainCharacterIndex);
+		else Ship_SetTaskAbordage(SECONDARY_TASK, cn, e);
+	}
+	if (LAi_IsDead(en)) return;
+	if (last >= 0) Ship_SetTaskAttack(SECONDARY_TASK, e, last);
+	else Ship_SetTaskAttack(SECONDARY_TASK, e, nMainCharacterIndex);
+	trace("DL timed boarding: fight on " + en.id + " released, last of ours " + last);
+}
+
+// from Ship_AutoAbordage: a captain of ours ordered to board says why he holds off
+void DL_BF_TooFew(ref c, ref en)
+{
+	if (!DL_BF_IsOurs(c)) return;
+	if (CheckAttribute(c, "DLTooFew"))
+	{
+		if (sti(c.DLTooFew) == sti(en.index)) return;
+	}
+	c.DLTooFew = sti(en.index);
+	Log_Info(DL_GB_Tx("dl_gb_toofew", c.Ship.Name, en.Ship.Name, "" + GetCrewQuantity(c), "" + GetCrewQuantity(en)));
+	c.DLBoardLater = sti(en.index); // fights her with the guns and boards once she is weak enough
+	Ship_SetTaskAttack(SECONDARY_TASK, sti(c.index), sti(en.index));
+	trace("DL timed boarding: " + c.id + " holds off " + en.id + ", crew " + GetCrewQuantity(c) + " vs " + GetCrewQuantity(en));
+}
+
+// from Ship_AutoAbordage: a captain who held off for too few men boards the same ship once the guns have thinned her crew
+bool DL_BF_BoardLater(ref c)
+{
+	if (!CheckAttribute(c, "DLBoardLater")) return false;
+	if (!CheckAttribute(c, "SeaAI.Task.Target")) return false;
+	if (c.SeaAI.Task.Target == "") return false;
+	if (sti(c.SeaAI.Task.Target) != sti(c.DLBoardLater)) return false;
+	return true;
+}
+
+// end of a fight: the vanilla aftermath of a won or lost AI boarding
+void DL_BF_Resolve(int s, bool ourWin)
+{
+	int j, cn;
+	ref c;
+	int e = dl_bf_e[s];
+	ref en = GetCharacter(e);
+	int p = DL_BF_Primary(s);
+	int lost = dl_bf_a0[s] - DL_BF_OurMen(s);
+	if (lost > 0) Statistic_AddValue(pchar, "Sailors_dead", lost);
+	if (ourWin)
+	{
+		DL_BF_Remove(s);
+		if (p < 0) return;
+		c = GetCharacter(p);
+		Log_Info(DL_GB_Tx("dl_gb_taken", c.Ship.Name, en.Ship.Name, "", ""));
+		if (GetRemovable(c))
+		{
+			if (CheckChanceOfBetterShip(c, en)) SeaExchangeCharactersShips(c, en, true, true);
+		}
+		DoTakeAbordageGoods(c, en);
+		dl_bw_autoLeft = GetCrewQuantity(en);
+		LeaveAbordageShipDrift(e, p);
+		Ship_SetTaskRunaway(SECONDARY_TASK, p, nMainCharacterIndex);
+		return;
+	}
+	// their side won: every ship of ours grappled to her is lost
+	int lostIdx[8];
+	int nl = 0;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != e) continue;
+		if (nl < 8)
+		{
+			lostIdx[nl] = cn;
+			nl++;
+		}
+	}
+	DL_BF_Remove(s);
+	for (j = 0; j < nl; j++)
+	{
+		c = GetCharacter(lostIdx[j]);
+		Log_Info(DL_GB_Tx("dl_gb_lostto", c.Ship.Name, en.Ship.Name, "", ""));
+		LeaveAbordageShipDrift(lostIdx[j], e);
+	}
+	Ship_SetTaskRunaway(SECONDARY_TASK, e, nMainCharacterIndex);
+}
+
+// our side takes one loss: from the ship with most men
+void DL_BF_OurLoss(int s)
+{
+	int p = DL_BF_Primary(s);
+	if (p < 0) return;
+	ref c = GetCharacter(p);
+	SetCrewQuantity(c, GetCrewQuantity(c) - 1);
+}
+
+#event_handler("DL_BF_Round", "DL_BF_Round");
+void DL_BF_Round()
+{
+	int s, j, cn, k, steps, a, b, p, onA, onB;
+	float qa, qb, pa;
+	ref c, en, pc;
+	bool done, ourWin;
+	bool paused = false;
+	dl_bf_running = false;
+	dl_bf_calls = 0;
+	if (dl_bf_n <= 0) return;
+	if (LAi_IsBoardingProcess()) paused = true;
+	if (bAbordageStarted) paused = true;
+	if (!paused)
+	{
+		if (!bSeaActive)
+		{
+			// the player left the sea: the ships cast off, nobody wins
+			for (s = dl_bf_n - 1; s >= 0; s--) DL_BF_Remove(s);
+			trace("DL timed boarding: left the sea, fights broken off");
+			return;
+		}
+		s = dl_bf_n - 1;
+		while (s >= 0)
+		{
+			en = GetCharacter(dl_bf_e[s]);
+			p = DL_BF_Primary(s);
+			if (LAi_IsDead(en))
+			{
+				Log_Info(DL_GB_Tx("dl_gb_endsunk", en.Ship.Name, "", "", ""));
+				DL_BF_Release(s);
+				DL_BF_Remove(s);
+				s--;
+				continue;
+			}
+			if (p < 0)
+			{
+				Log_Info(DL_GB_Tx("dl_gb_endnone", en.Ship.Name, "", "", ""));
+				DL_BF_Release(s);
+				DL_BF_Remove(s);
+				s--;
+				continue;
+			}
+			pc = GetCharacter(p);
+			if (Ship_GetDistance2D(pc, en) > DL_BF_APART)
+			{
+				Log_Info(DL_GB_Tx("dl_gb_apart", pc.Ship.Name, en.Ship.Name, "", ""));
+				DL_BF_Release(s);
+				DL_BF_Remove(s);
+				s--;
+				continue;
+			}
+			// captains ordered to board her come alongside
+			for (j = 1; j < COMPANION_MAX; j++)
+			{
+				cn = GetCompanionIndex(pchar, j);
+				if (cn <= 0) continue;
+				c = GetCharacter(cn);
+				if (LAi_IsDead(c)) continue;
+				if (CheckAttribute(c, "DLFight")) continue;
+				if (!CheckAttribute(c, "SeaAI.Task")) continue;
+				if (sti(c.SeaAI.Task) != AITASK_ABORDAGE) continue;
+				if (!CheckAttribute(c, "SeaAI.Task.Target")) continue;
+				if (c.SeaAI.Task.Target == "") continue;
+				if (sti(c.SeaAI.Task.Target) != dl_bf_e[s]) continue;
+				if (Ship_GetDistance2D(c, en) > DL_BF_JOIN_DIST) continue;
+				DL_BF_Join(s, c);
+			}
+			Ship_SetTaskDrift(SECONDARY_TASK, dl_bf_e[s]);
+			if (dl_bf_wait[s] > 0)
+			{
+				dl_bf_wait[s] = dl_bf_wait[s] - DL_BF_ROUND_MS / 1000;
+				if (dl_bf_wait[s] <= 0) Log_Info(DL_GB_Tx("dl_gb_waited", pc.Ship.Name, en.Ship.Name, "", ""));
+				s--;
+				continue;
+			}
+			dl_bf_rounds[s] = dl_bf_rounds[s] + 1;
+			a = DL_BF_OurMen(s);
+			b = GetCrewQuantity(en);
+			qa = DL_BW_AutoQuality(pc) * dl_bf_la[s] * (0.85 + 0.3 * frnd());
+			qb = DL_BW_AutoQuality(en) * dl_bf_lb[s] * (0.85 + 0.3 * frnd());
+			steps = makeint((dl_bf_a0[s] + dl_bf_b0[s]) / 40);
+			if (steps < 1) steps = 1;
+			done = false;
+			ourWin = false;
+			for (k = 0; k < steps; k++)
+			{
+				if (a <= 0)
+				{
+					done = true;
+					break;
+				}
+				if (b <= 0)
+				{
+					done = true;
+					ourWin = true;
+					break;
+				}
+				onA = DL_BW_Split(20, a, b);
+				if (onA < 1) onA = 1;
+				onB = 20 - onA;
+				if (onB > b) onB = b;
+				if (onB < 1) onB = 1;
+				pa = (qa * onA) / (qa * onA + qb * onB);
+				if (frnd() < pa)
+				{
+					b = b - 1;
+					SetCrewQuantity(en, b);
+				}
+				else
+				{
+					a = a - 1;
+					DL_BF_OurLoss(s);
+				}
+				if (DL_BW_Breaks(GetCharacterCrewMorale(en), dl_bf_b0[s], makefloat(b), makefloat(a)))
+				{
+					done = true;
+					ourWin = true;
+					break;
+				}
+				if (DL_BW_Breaks(GetCharacterCrewMorale(pc), dl_bf_a0[s], makefloat(a), makefloat(b)))
+				{
+					done = true;
+					break;
+				}
+			}
+			if (!done)
+			{
+				if (a <= 0) done = true;
+				if (b <= 0)
+				{
+					done = true;
+					ourWin = true;
+				}
+			}
+			if (done)
+			{
+				trace("DL timed boarding: " + en.id + " round " + dl_bf_rounds[s] + " ends, ours " + a + " theirs " + b + ", our win " + ourWin);
+				DL_BF_Resolve(s, ourWin);
+				s--;
+				continue;
+			}
+			if (dl_bf_rounds[s] == 1) Log_Info(DL_GB_Tx("dl_gb_score", en.Ship.Name, "" + a, "" + b, ""));
+			else
+			{
+				if (dl_bf_rounds[s] - makeint(dl_bf_rounds[s] / 4) * 4 == 0) Log_Info(DL_GB_Tx("dl_gb_score", en.Ship.Name, "" + a, "" + b, ""));
+			}
+			s--;
+		}
+	}
+	if (dl_bf_n > 0)
+	{
+		dl_bf_running = true;
+		PostEvent("DL_BF_Round", DL_BF_ROUND_MS);
+	}
+}
+
+// LAi_StartBoarding: the player boards a ship his captains are fighting or holding
+void DL_BF_PlayerTakesOver(ref echr)
+{
+	int j, cn;
+	ref c;
+	int s = DL_BF_Find(sti(echr.index));
+	if (s < 0) return;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (!CheckAttribute(c, "DLFight")) continue;
+		if (sti(c.DLFight) != dl_bf_e[s]) continue;
+		c.DLJoinAll = true;
+	}
+	trace("DL timed boarding: the player takes over the fight on " + echr.id + ", theirs left " + GetCrewQuantity(echr));
+	DL_BF_Remove(s);
+}
+
+// a captain still under way when the player boarded: he comes alongside later
+#event_handler("DL_BW_Late", "DL_BW_Late");
+void DL_BW_Late()
+{
+	int cn = GetEventData();
+	ref c = GetCharacter(cn);
+	if (!CheckAttribute(c, "DLLate")) return;
+	int target = sti(c.DLLate);
+	DeleteAttribute(c, "DLLate");
+	if (!LAi_IsBoardingProcess()) return;
+	if (boarding_echr_index != target) return;
+	if (dl_bw_mbroke) return;
+	if (dl_bw_reloadPosted) return;
+	if (LAi_IsDead(c)) return;
+	if (dl_bw_jn >= 8) return;
+	int men = GetCrewQuantity(c) - GetMinCrewQuantity(c);
+	if (men <= 0) return;
+	men = GetWeaponCrew(c, men);
+	if (men <= 0) return;
+	SetCrewQuantity(c, GetCrewQuantity(c) - men);
+	DL_BW_CapAboard(c);
+	dl_bw_jIdx[dl_bw_jn] = cn;
+	dl_bw_jMen[dl_bw_jn] = men;
+	dl_bw_jn++;
+	boarding_player_crew = boarding_player_crew + men;
+	boarding_player_base_crew = boarding_player_base_crew + men;
+	dl_bw_mstart = dl_bw_mstart + men;
+	Log_Info(DL_GB_Tx("dl_gb_alongside2", c.Ship.Name, "" + men, "", ""));
+	trace("DL waves: late companion " + c.id + " arrives with " + men + " men");
+	if (dl_bw_deckOn) PostEvent("DL_BW_TopUp", 300);
+}
+
+// ============ DungenLabs Boarding Waves: prizes ============
+// Order 4: the captain who took her puts a prize crew aboard and a prize master in command.
+// The game cannot add a new ship to a sea fight, so she lies hove to (no boarding) and joins
+// the squadron when the player leaves this sea.
+int DL_PZ_Pending()
+{
+	if (!CheckAttribute(pchar, "DLPrizePending")) return 0;
+	aref ar;
+	makearef(ar, pchar.DLPrizePending);
+	return GetAttributesNum(ar);
+}
+
+bool DL_PZ_Make(ref d, ref k)
+{
+	if (!GetRemovable(k)) return false; // quest escorts never give up men for a prize
+	if (GetCompanionQuantity(pchar) + DL_PZ_Pending() >= COMPANION_MAX) return false;
+	int oi = NPC_GenerateCharacter("DLPrize_", "officer_" + (rand(19) + 1), "man", "man", sti(k.rank), sti(pchar.nation), -1, true);
+	if (oi < 0) return false;
+	ref o = GetCharacter(oi);
+	o.id = "DLPrize_" + oi;
+	SetOfficerParam(o, 3); // a navigator
+	aref arTo, arFrom;
+	DeleteAttribute(o, "ship");
+	o.ship = "";
+	makearef(arTo, o.ship);
+	makearef(arFrom, d.ship);
+	CopyAttributes(arTo, arFrom);
+	int need = GetMinCrewQuantity(o);
+	if (need < 1) need = 1;
+	int spare = GetCrewQuantity(k) - GetMinCrewQuantity(k);
+	if (spare < need)
+	{
+		DeleteAttribute(o, "ship");
+		o.LifeDay = 0;
+		return false;
+	}
+	SetCrewQuantity(k, GetCrewQuantity(k) - need);
+	SetCrewQuantity(o, need);
+	o.Dialog.Filename = "Officer_Man.c";
+	o.greeting = "Gr_Officer";
+	o.Payment = true;
+	o.loyality = MAX_LOYALITY / 2; // without it the daily check at sea takes her for a mutiny
+	o.alignment = "good";
+	if (CheckAttribute(o, "reputation"))
+	{
+		if (sti(o.reputation) <= 41) o.alignment = "bad";
+	}
+	SetCharacterRemovable(o, true);
+	o.DLPrize = true;
+	string sid = o.id;
+	pchar.DLPrizePending.(sid) = oi;
+	// the beaten hull stays where she is, empty, and nobody boards her again
+	SetCrewQuantity(d, 0);
+	Character_SetAbordageEnable(d, false);
+	Ship_SetTaskDrift(SECONDARY_TASK, sti(d.index));
+	Log_Info(DL_GB_Tx("dl_gb_prize", k.Ship.Name, d.Ship.Name, "" + need, GetFullName(o)));
+	trace("DL prize: " + d.id + " taken by " + k.id + ", prize master " + o.id + ", crew " + need);
+	PostEvent("DL_PZ_Check", 2000);
+	return true;
+}
+
+// the prizes join the squadron once the player is off this sea
+#event_handler("DL_PZ_Check", "DL_PZ_Check");
+void DL_PZ_Check()
+{
+	if (DL_PZ_Pending() <= 0) return;
+	bool busy = false;
+	if (bSeaActive) busy = true;
+	if (LAi_IsBoardingProcess()) busy = true;
+	if (bAbordageStarted) busy = true;
+	if (busy)
+	{
+		PostEvent("DL_PZ_Check", 2000);
+		return;
+	}
+	DL_PZ_JoinAll();
+}
+
+void DL_PZ_JoinAll()
+{
+	int i, n, oi;
+	aref ar, at;
+	ref o;
+	if (!CheckAttribute(pchar, "DLPrizePending")) return;
+	if (bSeaActive) return;
+	makearef(ar, pchar.DLPrizePending);
+	n = GetAttributesNum(ar);
+	for (i = 0; i < n; i++)
+	{
+		at = GetAttributeN(ar, i);
+		oi = sti(GetAttributeValue(at));
+		o = GetCharacter(oi);
+		if (GetCompanionQuantity(pchar) >= COMPANION_MAX)
+		{
+			Log_Info(DL_GB_Tx("dl_gb_noroom", o.Ship.Name, "", "", ""));
+			o.LifeDay = 0;
+			continue;
+		}
+		SetCompanionIndex(pchar, -1, oi);
+		Log_Info(DL_GB_Tx("dl_gb_joinsq", o.Ship.Name, GetFullName(o), "", ""));
+		trace("DL prize: " + o.id + " joins the squadron");
+	}
+	DeleteAttribute(pchar, "DLPrizePending");
+}
+
+// ============ DungenLabs Boarding Waves: the captain's cabin ============
+// The game fights the cabin as a duel. Here two of ours follow the player in (captains of the
+// squadron first, then officers, then the best sailors left) and on bigger ships the captain
+// keeps a guard or two. Whoever of ours falls is replaced from the reserve, one every few
+// seconds, at most 2 beside the player (3 while he is knocked out). Quest captains and the
+// Royal ships keep the game's own duel.
+#define DL_CB_STEP_MS 4000
+bool dl_cb_on = false;
+bool dl_cb_placed = false;
+
+bool DL_CB_Applies()
+{
+	if (!dl_bw_active) return false;
+	if (boarding_location_type != BRDLT_SHIP) return false;
+	if (boarding_enemy.id == "Royal_SanJacinto_Cap") return false;
+	if (boarding_enemy.id == "Royal_Margarita_Cap") return false;
+	return true; // captains who never surrender (DontRansackCaptain) still get our men at the door, they just fight to the death
+}
+
+void DL_CB_Setup()
+{
+	dl_cb_on = false;
+	if (!DL_CB_Applies()) return;
+	dl_cb_on = true;
+	dl_cb_placed = false;
+	dl_bw_ploc = "loc";
+	dl_bw_eloc = "aloc";
+	dl_bw_limit = 3;
+	DL_BW_FindAnchors();
+	PostEvent("DL_CB_Tick", 500); // after the game has placed the player and the captain
+}
+
+int DL_CB_Standing()
+{
+	int i, idx;
+	int n = 0;
+	ref c;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (DL_KO_IsAlly(idx)) n++;
+	}
+	return n;
+}
+
+string DL_CB_FreeLoc(string pre)
+{
+	int k;
+	string loc;
+	for (k = 0; k < 3; k++)
+	{
+		loc = pre + k;
+		if (!CheckAttribute(loadedLocation, "locators.rld." + loc)) continue;
+		if (CheckAttribute(loadedLocation, "boarding.Loc.Capt"))
+		{
+			if (loadedLocation.boarding.Loc.Capt == loc) continue;
+		}
+		if (LAi_CheckLocatorFree("rld", loc)) return loc;
+	}
+	return pre + "0";
+}
+
+void DL_CB_Bring(ref c)
+{
+	ChangeCharacterAddressGroup(c, loadedLocation.id, "rld", DL_CB_FreeLoc("loc"));
+	if (!IsOfficer(c)) LAi_SetWarriorType(c);
+	LAi_group_MoveCharacter(c, LAI_GROUP_PLAYER);
+	trace("DL cabin: " + c.id + " follows the captain in");
+}
+
+// the first two: captains of the squadron, then officers
+int DL_CB_BringLeaders(int want)
+{
+	int k, i, idx;
+	int n = 0;
+	ref c;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		if (n >= want) return n;
+		c = GetCharacter(dl_bw_jIdx[k]);
+		if (!CheckAttribute(c, "DLBoardCap")) continue;
+		if (LAi_IsDead(c)) continue;
+		DL_CB_Bring(c);
+		n++;
+	}
+	for (i = 1; i < 4; i++)
+	{
+		if (n >= want) return n;
+		idx = GetOfficersIndex(pchar, i);
+		if (idx < 0) continue;
+		c = GetCharacter(idx);
+		if (LAi_IsDead(c)) continue;
+		DL_CB_Bring(c);
+		n++;
+	}
+	return n;
+}
+
+void DL_CB_Guard(int k)
+{
+	string ani = "man";
+	string sTemp;
+	string loc = "aloc" + k;
+	if (!CheckAttribute(loadedLocation, "locators.rld." + loc)) return;
+	if (CheckAttribute(loadedLocation, "boarding.Loc.Capt"))
+	{
+		if (loadedLocation.boarding.Loc.Capt == loc) return;
+	}
+	string model = LAi_GetBoardingModel(boarding_enemy, &ani);
+	ref chr = LAi_CreateFantomCharacterEx(model, ani, "rld", loc);
+	chr.nation = boarding_enemy.nation;
+	if (HasSubStr(boarding_enemy.model, "merch_")) sTemp = "sailor_merchant";
+	else sTemp = GetModelType(model);
+	SetNPCModelUniq(chr, sTemp, MAN);
+	LAi_group_MoveCharacter(chr, LAI_GROUP_BRDENEMY);
+	SetFantomParamEnemy(chr, false);
+	SetNewModelToChar(chr);
+	chr.AboardFantom = true;
+	LAi_SetWarriorTypeNoGroup(chr);
+	trace("DL cabin: the captain keeps a guard on " + loc);
+}
+
+#event_handler("DL_CB_Tick", "DL_CB_Tick");
+void DL_CB_Tick()
+{
+	if (!dl_cb_on) return;
+	if (!LAi_IsBoardingProcess()) return;
+	if (!IsEntity(loadedLocation)) return;
+	if (!CheckAttribute(loadedLocation, "CabinType")) return;
+	if (!dl_cb_placed)
+	{
+		dl_cb_placed = true;
+		int got = DL_CB_BringLeaders(2);
+		int k;
+		for (k = got; k < 2; k++)
+		{
+			if (boarding_player_crew < 1) break;
+			DL_BW_SpawnOne(true, -1);
+		}
+		int ec = sti(GetCharacterShipClass(boarding_enemy));
+		int guards = 0;
+		if (ec <= 5) guards = 1;
+		if (ec <= 3) guards = 2;
+		for (k = 0; k < guards; k++) DL_CB_Guard(k);
+		Log_Info(DL_GB_Tx("dl_gb_two", "", "", "", ""));
+	}
+	else
+	{
+		int cap = 2;
+		if (dl_ko_state == 1) cap = 3;
+		if (DL_CB_Standing() < cap)
+		{
+			if (boarding_player_crew > 0)
+			{
+				if (DL_BW_SpawnOne(true, -1)) Log_Info(DL_GB_Tx("dl_gb_another", "", "", "", ""));
+			}
+		}
+	}
+	PostEvent("DL_CB_Tick", DL_CB_STEP_MS);
+}
+
+// while the player lies knocked out the enemy captain is taken alive, not killed
+bool DL_CB_CaptainYields(aref chr)
+{
+	if (!dl_cb_on) return false;
+	if (dl_ko_state != 1) return false;
+	if (!CheckAttribute(chr, "CaptanId")) return false;
+	if (CheckAttribute(boarding_enemy, "DontRansackCaptain")) return false; // he fights to the death
+	if (!CheckAttribute(chr, "chr_ai.hp")) return false;
+	if (stf(chr.chr_ai.hp) >= 1.0) return false;
+	chr.chr_ai.hp = 1.0;
+	LAi_SetFightMode(chr, false);
+	LAi_SetActorTypeNoGroup(chr);
+	LAi_group_MoveCharacter(chr, LAI_GROUP_ACTOR);
+	LAi_SetImmortal(chr, true);
+	Log_Info(DL_GB_Tx("dl_gb_sword", "", "", "", ""));
+	trace("DL cabin: the enemy captain yields while our captain is down");
+	dl_ko_won = true;
+	if (DL_BW_CountOnDeck(LAI_GROUP_BRDENEMY) <= 0) PostEvent("LAi_event_boarding_EnableReload", 1500);
+	return true;
+}
+
+// ============ Grapple and Board: loot mode from Speak Aloud ============
+// The game sets how the loot of a cleared deck is gathered (TEV.LootCollector.Mode) only by talking
+// to the boatswain on your own ship. Same choice from the player's own menu during a boarding.
+bool DL_BW_LootMenuOk()
+{
+	if (!LootCollectorCheckCrew()) return false;
+	bool here = false;
+	if (LAi_IsBoardingProcess()) here = true;
+	if (StrStartsWith(pchar.location, "my_")) here = true;
+	if (!here) return false;
+	ref bo = GetCharacter(sti(pchar.Fellows.Passengers.boatswain));
+	if (CheckCharacterPerk(pchar, "LootCollection")) return true;
+	if (CheckCharacterPerk(bo, "LootCollection")) return true;
+	if (CheckCharacterPerk(pchar, "Mentor")) return true;
+	if (CheckCharacterPerk(bo, "Mentor")) return true;
+	return false;
+}
+
+int DL_BW_LootMode()
+{
+	if (!CheckAttribute(&TEV, "LootCollector.Mode")) return 0;
+	return sti(TEV.LootCollector.Mode);
+}
+
+string DL_BW_LootText()
+{
+	int m = DL_BW_LootMode();
+	if (m == 1) return DL_GB_Tx("dl_gb_loot1", "", "", "", "");
+	if (m == 2) return DL_GB_Tx("dl_gb_loot2", "", "", "", "");
+	if (m == 3) return DL_GB_Tx("dl_gb_loot3", "", "", "", "");
+	return DL_GB_Tx("dl_gb_loot0", "", "", "", "");
+}
+
+bool dl_bw_deckCleared = false; // this deck is won (set by LAi_EnableReload, cleared on the next deck)
+
+// the order, given out loud on a deck already won, is carried out here and now, as the game does
+// it when a deck is cleared (LAi_EnableReload)
+void DL_BW_LootNow(int m)
+{
+	if (!LAi_IsBoardingProcess()) return;
+	if (!dl_bw_deckCleared) return;
+	if (!IsEntity(loadedLocation)) return;
+	if (!CheckOfficersPerk(pchar, "LootCollection")) return;
+	if (HasStrEx(loadedLocation.type, "boarding_cabine,residence", "|")) return;
+	if (m == 3)
+	{
+		if (LootCollectorCheckCrew())
+		{
+			TEV.LootCollector.Transfer = "1";
+			LogSound_WithNotify(StringFromKey("InfoMessages_72") + "&" + StringFromKey("InfoMessages_73"), "Notebook_1", "ShipCrew");
+			LootCollectorTransferItemsToShip(false);
+		}
+		return;
+	}
+	if (m <= 0) return;
+	TEV.LootCollector.CanBeRun = true;
+	if (m == 2) LootCollector();
+	if (m == 1) Log_Info(StringFromKey("InfoMessages_74"));
+}
+
+void DL_BW_SetLootMode(int m)
+{
+	TEV.LootCollector.Mode = m;
+	Log_Clear();
+	Log_Info(DL_GB_Tx("dl_gb_aye", "", "", "", "")); // the crew heard the order
+	if (m == 0) Log_Info(StringFromKey("InfoMessages_144"));
+	if (m == 1) Log_Info(StringFromKey("InfoMessages_145"));
+	if (m == 2) Log_Info(StringFromKey("InfoMessages_146"));
+	if (m == 3)
+	{
+		Log_Info(StringFromKey("InfoMessages_147"));
+		Log_Info(StringFromKey("InfoMessages_143", GetHeroNameDat(startHeroType)));
+	}
+	PlaySound("Notebook_1");
+	DL_BW_LootNow(m);
+}
+
+// standing order for ships our captains take by boarding (Speak Aloud menu):
+// 1 sink, 2 leave adrift, 3 hold her for the player (then adrift), 4 keep her as a prize (or adrift)
+int DL_BW_BoardOrders()
+{
+	if (!CheckAttribute(pchar, "DLBoardOrders")) return 2;
+	return sti(pchar.DLBoardOrders);
+}
+
+string DL_BW_BoardOrdersText()
+{
+	if (DL_BW_BoardOrders() == 1) return DL_GB_Tx("dl_gb_ord1t", "", "", "", "");
+	DL_PZ_JoinAll(); // prizes waiting for a free moment ashore or on the map
+	if (DL_BW_BoardOrders() == 3) return DL_GB_Tx("dl_gb_ord3t", "", "", "", "");
+	if (DL_BW_BoardOrders() == 4) return DL_GB_Tx("dl_gb_ord4t", "", "", "", "");
+	return DL_GB_Tx("dl_gb_ord2t", "", "", "", "");
+}
+
+void DL_BW_SetBoardOrders(int iOrder)
+{
+	pchar.DLBoardOrders = iOrder;
+	if (iOrder == 1) Log_Info(DL_GB_Tx("dl_gb_ord1", "", "", "", ""));
+	if (iOrder == 2) Log_Info(DL_GB_Tx("dl_gb_ord2", "", "", "", ""));
+	if (iOrder == 3) Log_Info(DL_GB_Tx("dl_gb_ord3", "", "", "", ""));
+	if (iOrder == 4) Log_Info(DL_GB_Tx("dl_gb_ord4", "", "", "", ""));
+}
+
+bool DL_BW_TakenDrift(int iDead, int iKiller)
+{
+	ref d = GetCharacter(iDead);
+	ref k = GetCharacter(iKiller);
+	if (iDead == nMainCharacterIndex) return false;
+	if (!IsCompanion(k)) return false;
+	if (IsCompanion(d)) return false;
+	if (LAi_IsDead(d)) return false;
+	if (CheckAttribute(d, "DontRansackCaptain")) return false;
+	if (CheckAttribute(d, "AlwaysFriend")) return false;
+	if (d.id == "Royal_SanJacinto_Cap") return false;
+	if (d.id == "Royal_Margarita_Cap") return false;
+	if (DL_BW_BoardOrders() == 1) return false; // the player's standing order: sink her
+	if (DL_BW_BoardOrders() == 4)
+	{
+		dl_bw_autoLeft = -1;
+		if (DL_PZ_Make(d, k)) return true; // kept as a prize, else left adrift
+	}
+	int surv = dl_bw_autoLeft;
+	dl_bw_autoLeft = -1;
+	if (surv < 0) surv = 0;
+	int pris = makeint(makefloat(surv) * (0.4 + 0.01 * rand(30)) + 0.5);
+	d.DLTaken = iKiller;
+	d.DLTaken.prisoners = pris;
+	SetCrewQuantity(d, 0);
+	DeleteAttribute(d, "abordage_twice");
+	Ship_SetTaskDrift(SECONDARY_TASK, iDead);
+	Log_Info(DL_GB_Tx("dl_gb_takenby", d.Ship.Name, k.Ship.Name, "" + pris, ""));
+	trace("DL waves: " + d.id + " taken by " + k.id + ", drifting, prisoners " + pris + " of " + surv);
+	return true;
+}
+
+// LAi_StartBoarding: is this a ship our companion already took?
+void DL_BW_TakenStart(ref echr)
+{
+	dl_bw_takenWin = false;
+	dl_bw_takenPris = -1;
+	if (!CheckAttribute(echr, "DLTaken")) return;
+	if (GetCrewQuantity(echr) > 0)
+	{
+		DeleteAttribute(echr, "DLTaken"); // an old mark on a character the game reused for a new ship
+		return;
+	}
+	dl_bw_takenWin = true;
+	dl_bw_takenPris = 0;
+	if (CheckAttribute(echr, "DLTaken.prisoners")) dl_bw_takenPris = sti(echr.DLTaken.prisoners);
+	DeleteAttribute(echr, "DLTaken");
+	trace("DL waves: boarding " + echr.id + ", already taken, " + dl_bw_takenPris + " prisoners aboard");
+}
+
+// NPC vs NPC boarding (not shown), calibrated on the player's own boarding: same deck share,
+// same morale breaks, one man falls at a time. Each side fights with its real numbers and a
+// quality from Grappling, crew experience, morale and weapons, plus luck and swings in the
+// tide of the fight. Musket perk and grapeshot thin the other crew before contact.
+// Returns winner A: losses of A + 1; winner B: -(losses of B + 1). dl_bw_autoLeft = men the loser has left.
+float DL_BW_AutoQuality(ref r)
+{
+	float g = 0.5;
+	if (CheckAttribute(r, "TmpSkill.Grappling")) g = stf(r.TmpSkill.Grappling);
+	float ex = GetCrewExp(r, "Soldiers");
+	float mo = makefloat(GetCharacterCrewMorale(r));
+	int crew = sti(r.Ship.Crew.Quantity);
+	float armed = 1.0;
+	if (IsCompanion(r))
+	{
+		if (crew > 0) armed = makefloat(GetWeaponCrew(r, crew)) / makefloat(crew);
+	}
+	float q = (0.75 + 0.5 * g) * (0.8 + 0.004 * ex) * (0.8 + 0.004 * mo) * (0.6 + 0.4 * armed);
+	return q;
+}
+
+// men of the other crew killed before the ships touch
+int DL_BW_AutoVolley(ref r, int own, int opp)
+{
+	int k = 0;
+	int cap;
+	if (CheckCharacterPerk(r, "MusketsShoot"))
+	{
+		k = makeint(own * 0.2) + rand(makeint(own / 20));
+		cap = makeint(own / 4);
+		if (k > cap) k = cap;
+	}
+	if (CheckAttribute(r, "Ship.Cannons.Charge.Type"))
+	{
+		if (sti(r.Ship.Cannons.Charge.Type) == GOOD_GRAPES)
+		{
+			float cs = makefloat(GetSummonSkillFromName(r, SKILL_CANNONS)) / SKILL_MAX;
+			k = k + makeint(opp * (0.04 + 0.06 * cs) * (0.8 + 0.4 * frnd()));
+		}
+	}
+	cap = makeint(opp * 0.3);
+	if (k > cap) k = cap;
+	if (k < 0) k = 0;
+	return k;
+}
+
+int DL_BW_AutoBattle(ref rA, ref rB, float fA, float fB)
+{
+	int a0 = sti(rA.Ship.Crew.Quantity);
+	int b0 = sti(rB.Ship.Crew.Quantity);
+	if (a0 < 1) a0 = 1;
+	if (b0 < 1) b0 = 1;
+	int a = a0;
+	int b = b0;
+	int va = DL_BW_AutoVolley(rA, a, b);
+	int vb = DL_BW_AutoVolley(rB, b, a);
+	b = b - va;
+	a = a - vb;
+	if (a < 1) a = 1;
+	if (b < 1) b = 1;
+	float qa0 = DL_BW_AutoQuality(rA);
+	float qb0 = DL_BW_AutoQuality(rB);
+	float la = 0.7 + 0.6 * frnd();
+	float lb = 0.7 + 0.6 * frnd();
+	float qa = qa0 * la;
+	float qb = qb0 * lb;
+	int ma = GetCharacterCrewMorale(rA);
+	int mb = GetCharacterCrewMorale(rB);
+	bool bAWins = true;
+	bool bDone = false;
+	int cap = 20;
+	int onA, onB;
+	int guard = 0;
+	int swing = 0;
+	float pa;
+	while (guard < 6000)
+	{
+		guard++;
+		if (a <= 0)
+		{
+			bAWins = false;
+			bDone = true;
+			break;
+		}
+		if (b <= 0)
+		{
+			bAWins = true;
+			bDone = true;
+			break;
+		}
+		swing++;
+		if (swing >= 8) // the tide of the fight swings
+		{
+			swing = 0;
+			qa = qa0 * la * (0.85 + 0.3 * frnd());
+			qb = qb0 * lb * (0.85 + 0.3 * frnd());
+		}
+		onA = DL_BW_Split(cap, a, b);
+		if (onA < 1) onA = 1;
+		onB = cap - onA;
+		if (onB > b) onB = b;
+		if (onB < 1) onB = 1;
+		pa = (qa * onA) / (qa * onA + qb * onB);
+		if (frnd() < pa) b = b - 1;
+		else a = a - 1;
+		if (DL_BW_Breaks(mb, b0, makefloat(b), makefloat(a)))
+		{
+			bAWins = true;
+			bDone = true;
+			break;
+		}
+		if (DL_BW_Breaks(ma, a0, makefloat(a), makefloat(b)))
+		{
+			bAWins = false;
+			bDone = true;
+			break;
+		}
+	}
+	if (!bDone)
+	{
+		if (qa * a >= qb * b) bAWins = true;
+		else bAWins = false;
+	}
+	if (a < 0) a = 0;
+	if (b < 0) b = 0;
+	trace("DL waves NPC boarding: " + rA.id + " " + a0 + "->" + a + " (volley lost " + vb + ", q " + qa0 + " x" + la + ") vs " + rB.id + " " + b0 + "->" + b + " (volley lost " + va + ", q " + qb0 + " x" + lb + ")");
+	dl_bw_autoLeft = a;
+	if (bAWins) dl_bw_autoLeft = b;
+	if (bAWins) return (a0 - a) + 1;
+	return 0 - ((b0 - b) + 1);
+}
+// =====================================================================
+
+string  LAi_GetBoardingModel(ref rCharacter, ref ani)
+#endreplace
+#find
+		if (CheckOfficersPerk(mchr, "MusketsShoot") || IsFort)
+#replacewith
+		DL_BW_TopUpLater(); // DL: each side gets its share of the deck, not only the free locators
+		if  (CheckOfficersPerk(mchr, "MusketsShoot") || IsFort)
+#endreplace
+#find
+void LAi_StartBoarding(int locType, ref echr, bool isMCAttack)
+#replacewith
+void LAi_StartBoarding(int locType, ref echr, bool isMCAttack)
+{
+	DL_KO_Reset(); // DL Boarding Waves: one knock-out per boarding
+	DL_BW_TakenStart(echr);
+	DL_BF_PlayerTakesOver(echr);
+	DL_KO_Base_StartBoarding(locType, echr, isMCAttack);
+}
+
+void DL_KO_Base_StartBoarding(int locType, ref echr, bool isMCAttack)
+#endreplace
+#find
+void LAi_EnableReload()
+#replacewith
+void LAi_EnableReload()
+{
+	DL_KO_OnDeckWon(); // DL Boarding Waves: the deck is won, a knocked out captain comes to
+	DL_KO_Base_EnableReload();
+}
+
+// ============ DungenLabs Boarding Waves: knocked out ============
+// A lethal hit on the player during a boarding fight may knock him out instead.
+// He lies on the deck, out of the fight, and the camera follows his men.
+// Deck won: he gets up with little health. All his men down: he dies as usual.
+#define DL_KO_BASE      45 // chance % = base + 2 x Endurance + Luck
+#define DL_KO_MAX       75
+#define DL_KO_WAKE_PCT  15 // % of max health on waking: 15-20 (at least 1)
+#define DL_KO_FALL_SECS 3  // seconds the camera stays on the falling captain
+int dl_ko_state = 0; // 0 none, 1 knocked out, 2 dying for real, 3 used up this boarding
+int dl_ko_cam = -1;
+int dl_ko_secs = 0;
+int dl_ko_rescueTo = -1; // ship of the squadron the knocked out captain is carried to
+int dl_ko_rescueFoe = -1; // the ship that won the boarding (takes the old flagship)
+bool dl_ko_won = false;
+bool dl_ko_inCabin = false;
+
+// down in the captain's cabin of an ordinary ship: our men on deck break in and take the captain
+bool DL_KO_CabinCase()
+{
+	if (dl_cb_on) return false; // our men are in the cabin: a knock-out like on any deck
+	if (!CheckAttribute(loadedLocation, "CabinType")) return false;
+	if (boarding_location_type != BRDLT_SHIP) return false;
+	if (CheckAttribute(boarding_enemy, "DontRansackCaptain")) return false;
+	if (boarding_enemy.id == "Royal_SanJacinto_Cap") return false;
+	if (boarding_enemy.id == "Royal_Margarita_Cap") return false;
+	return true;
+}
+
+#event_handler("DL_KO_CabinTaken", "DL_KO_CabinTaken");
+void DL_KO_CabinTaken()
+{
+	int i, idx;
+	ref c;
+	if (dl_ko_state != 1) return;
+	if (!LAi_IsBoardingProcess()) return;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "chr_ai.group")) continue;
+		if (c.chr_ai.group != LAI_GROUP_BRDENEMY) continue;
+		if (LAi_IsDead(c)) continue;
+		LAi_SetFightMode(c, false);
+		LAi_SetActorTypeNoGroup(c);
+		LAi_group_MoveCharacter(c, LAI_GROUP_ACTOR);
+		LAi_SetImmortal(c, true); // he is taken alive
+	}
+	dl_ko_won = true;
+	Log_Info(DL_GB_Tx("dl_gb_cabin", "", "", "", ""));
+	trace("DL knocked out: down in the cabin, the crew takes the enemy captain");
+	PostEvent("LAi_event_boarding_EnableReload", 1500);
+}
+bool dl_ko_backAboard = false;
+int dl_ko_enemyLeft = 0;
+
+void DL_KO_Reset()
+{
+	dl_ko_state = 0;
+	dl_ko_cam = -1;
+	dl_ko_secs = 0;
+	dl_ko_won = false;
+	dl_ko_inCabin = false;
+	dl_ko_backAboard = false;
+	dl_ko_enemyLeft = 0;
+}
+
+// the deck was won while he lay there: end the boarding as a capture (no more decks, no cabin duel)
+bool DL_KO_EndsBoarding()
+{
+	if (dl_bw_takenWin)
+	{
+		dl_bw_takenWin = false; // a ship our companion already took: she is ours
+		trace("DL waves: taken ship claimed");
+		return true;
+	}
+	if (!dl_ko_won) return false;
+	dl_ko_won = false;
+	if (boarding_location_type != BRDLT_SHIP) return false;
+	if (CheckAttribute(boarding_enemy, "DontRansackCaptain")) return false;
+	if (boarding_enemy.id == "Royal_SanJacinto_Cap") return false;
+	if (boarding_enemy.id == "Royal_Margarita_Cap") return false;
+	trace("DL knocked out: deck won while the captain was down, the enemy captain gives up the ship");
+	return true;
+}
+
+bool DL_KO_IsAlly(int idx)
+{
+	if (idx < 0) return false;
+	if (idx == nMainCharacterIndex) return false;
+	ref c = &Characters[idx];
+	if (!CheckAttribute(c, "chr_ai.group")) return false;
+	if (c.chr_ai.group != LAI_GROUP_PLAYER) return false;
+	if (LAi_IsDead(c)) return false;
+	if (!CheckAttribute(c, "chr_ai.hp")) return false;
+	if (stf(c.chr_ai.hp) < 1.0) return false;
+	return true;
+}
+
+// first living man of ours on this deck, -1 if none
+// an officer of ours or a captain of the squadron (they come first for the camera)
+bool DL_KO_IsLeader(int idx)
+{
+	ref c = &Characters[idx];
+	if (IsOfficer(c)) return true;
+	if (CheckAttribute(c, "DLBoardCap")) return true;
+	return false;
+}
+
+// captains of the squadron first, then the player's officers, then any sailor
+int DL_KO_FindAlly()
+{
+	int i, idx;
+	int off = -1;
+	int any = -1;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (!DL_KO_IsAlly(idx)) continue;
+		if (CheckAttribute(&Characters[idx], "DLBoardCap")) return idx;
+		if (off < 0)
+		{
+			if (IsOfficer(&Characters[idx])) off = idx;
+		}
+		if (any < 0) any = idx;
+	}
+	if (off >= 0) return off;
+	return any;
+}
+
+// the next standing fighter of ours after cur: leaders first, then sailors, round and round
+int DL_KO_NextAlly(int cur)
+{
+	int i, idx, pass;
+	bool passed = false;
+	if (cur < 0) passed = true;
+	for (pass = 0; pass < 2; pass++)
+	{
+		for (i = 0; i < LAi_numloginedcharacters; i++)
+		{
+			idx = LAi_loginedcharacters[i];
+			if (!DL_KO_IsAlly(idx)) continue;
+			if (idx == cur)
+			{
+				passed = true;
+				continue;
+			}
+			if (passed) return idx;
+		}
+		passed = true;
+	}
+	return DL_KO_FindAlly();
+}
+
+void DL_KO_Watch(int idx)
+{
+	if (idx < 0)
+	{
+		trace("DL knocked out: nobody of ours standing for the camera");
+		return;
+	}
+	dl_ko_cam = idx;
+	ref c = &Characters[idx];
+	locCameraTarget(c);
+	locCameraFollowEx(true);
+	string ty = "";
+	if (CheckAttribute(c, "chr_ai.type")) ty = c.chr_ai.type;
+	string who = "sailor";
+	if (IsOfficer(c)) who = "officer";
+	if (CheckAttribute(c, "DLBoardCap")) who = "captain";
+	trace("DL knocked out: camera follows " + c.id + " (" + who + ", " + ty + ") on " + loadedLocation.id);
+}
+
+// after the fall the camera always goes to a man of ours, an officer or a captain of the squadron first
+void DL_KO_FollowAlly()
+{
+	int best = DL_KO_FindAlly();
+	if (DL_KO_IsAlly(dl_ko_cam))
+	{
+		if (CheckAttribute(&Characters[dl_ko_cam], "DLBoardCap")) return; // already on a captain
+		if (best < 0) return;
+		if (!DL_KO_IsLeader(best)) return;
+		if (DL_KO_IsLeader(dl_ko_cam))
+		{
+			if (!CheckAttribute(&Characters[best], "DLBoardCap")) return; // officer, and no captain standing
+		}
+	}
+	if (best == dl_ko_cam) return;
+	DL_KO_Watch(best);
+}
+
+// while he lies on the deck the action key or Tab moves the camera to the next man of ours
+void DL_KO_CamKey()
+{
+	string controlName = GetEventData();
+	if (dl_ko_state != 1) return;
+	if (dl_ko_secs < DL_KO_FALL_SECS) return;
+	bool hit = false;
+	if (controlName == "ChrAction") hit = true;
+	if (controlName == "ChrCamCameraSwitch") hit = true;
+	if (!hit) return;
+	DL_KO_Watch(DL_KO_NextAlly(dl_ko_cam));
+}
+
+// called by LAi_CheckKillCharacter; true = the player is knocked out (or still down), not killed
+bool DL_KO_OnLethal(aref chr)
+{
+	if (sti(chr.index) != nMainCharacterIndex)
+	{
+		if (DL_CB_CaptainYields(chr)) return true;
+		return DL_DN_OnLethal(chr);
+	}
+	if (!LAi_IsBoardingProcess()) return false;
+	if (!CheckAttribute(chr, "chr_ai.hp")) return false;
+	if (stf(chr.chr_ai.hp) >= 1.0) return false;
+	if (SendMessage(chr, "ls", MSG_CHARACTER_EX_MSG, "IsDead")) return false;
+	if (dl_ko_state == 1)
+	{
+		chr.chr_ai.hp = 1.0; // a stray blow on a man already down
+		return true;
+	}
+	if (dl_ko_state != 0) return false;
+	dl_ko_state = 3;
+	dl_ko_inCabin = DL_KO_CabinCase();
+	bool noAlly = false;
+	if (DL_KO_FindAlly() < 0) noAlly = true;
+	if (dl_ko_inCabin) noAlly = false;
+	if (dl_cb_on)
+	{
+		if (boarding_player_crew > 0) noAlly = false; // more of ours are coming in
+	}
+	if (noAlly)
+	{
+		if (DL_KO_CanRetreat()) noAlly = false; // knocked out, and his men drag him back aboard
+	}
+	if (noAlly)
+	{
+		trace("DL knocked out: lethal hit, nobody of ours left on deck, the captain dies");
+		return false;
+	}
+	int chance = DL_KO_BASE + 2 * GetCharacterSPECIALSimple(pchar, SPECIAL_E) + GetCharacterSPECIALSimple(pchar, SPECIAL_L);
+	if (chance > DL_KO_MAX) chance = DL_KO_MAX;
+	int roll = rand(99);
+	if (roll >= chance)
+	{
+		trace("DL knocked out: lethal hit, roll " + roll + " vs chance " + chance + ", the captain dies");
+		return false;
+	}
+	DL_KO_KnockOut(chance, roll);
+	return true;
+}
+
+// he falls where he stands (the game's own knocked out officer animation) and stays there
+void DL_KO_KnockOut(int chance, int roll)
+{
+	dl_ko_state = 1;
+	dl_ko_secs = 0;
+	dl_ko_cam = -1;
+	pchar.chr_ai.hp = 1.0;
+	DL_DN_ToGround(pchar); // falls straight from the fight, sword in hand
+	Log_Info(DL_GB_Tx("dl_gb_ko", "", "", "", ""));
+	SetEventHandler("Control Activation", "DL_KO_CamKey", 0);
+	trace("DL knocked out: lethal hit, roll " + roll + " vs chance " + chance + ", the captain is down");
+	PostEvent("DL_KO_Tick", 1000);
+}
+
+// the fall is over: he lies on the deck where he fell
+#event_handler("DL_KO_Lay", "DL_KO_Lay");
+void DL_KO_Lay()
+{
+	if (dl_ko_state != 1) return;
+	LAi_SetDefaultLayAnimation(pchar);
+}
+
+#event_handler("DL_KO_Tick", "DL_KO_Tick");
+void DL_KO_Tick()
+{
+	if (dl_ko_state != 1) return;
+	if (!LAi_IsBoardingProcess())
+	{
+		dl_ko_state = 3;
+		return;
+	}
+	dl_ko_secs++;
+	if (dl_ko_inCabin)
+	{
+		if (dl_ko_secs == 3) PostEvent("DL_KO_CabinTaken", 1);
+		PostEvent("DL_KO_Tick", 1000);
+		return;
+	}
+	bool lost = false;
+	if (DL_KO_FindAlly() < 0) lost = true;
+	if (dl_cb_on)
+	{
+		if (boarding_player_crew > 0) lost = false; // the next man is on his way into the cabin
+	}
+	if (lost)
+	{
+		if (DL_KO_CanRescue()) DL_KO_Retreat();
+		else DL_KO_Die();
+		return;
+	}
+	if (dl_ko_secs >= DL_KO_FALL_SECS) DL_KO_FollowAlly();
+	PostEvent("DL_KO_Tick", 1000);
+}
+
+void DL_KO_Stand()
+{
+	DelEventHandler("Control Activation", "DL_KO_CamKey");
+	DL_DN_FromGround(pchar, false);
+	SendMessage(pchar, "lsl", MSG_CHARACTER_EX_MSG, "IsIntangible", false);
+	IgnoreCollision(pchar, false);
+	LAi_DelNoTarget(pchar);
+	LAi_SetPlayerType(pchar);
+	locCameraTarget(pchar);
+	locCameraFollow();
+	dl_ko_cam = -1;
+}
+
+// the deck is won: the alarm goes down at once (the men lying there are no threat), so the
+// player can speak aloud and give his orders, like the game does when it ends a fight (LAi_monsters.c)
+void DL_BW_CalmDeck()
+{
+	LAi_group_SetRelation(LAI_GROUP_ACTOR, LAI_GROUP_BRDENEMY, LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(LAI_GROUP_ACTOR, LAI_GROUP_PLAYER, LAI_GROUP_NEITRAL);
+	LAi_group_SetAlarm(LAI_GROUP_BRDENEMY, LAI_GROUP_PLAYER, 0.0);
+	LAi_group_SetAlarm(LAI_GROUP_ACTOR, LAI_GROUP_PLAYER, 0.0);
+	LAi_group_SetAlarm(LAI_GROUP_ACTOR, LAI_GROUP_BRDENEMY, 0.0);
+	LAi_group_ClearAllTargets();
+	LAi_grp_alarmactive = false;
+	int iFight = 0;
+	if (LAi_IsFightMode(pchar)) iFight = 1;
+	int iCtrl = 0;
+	if (LAi_IsCharacterControl(pchar)) iCtrl = 1;
+	int iRel = 0;
+	if (chrDisableReloadToLocation) iRel = 1;
+	trace("DL waves: deck calm, fight mode " + iFight + ", control " + iCtrl + ", reload disabled " + iRel);
+}
+
+#event_handler("DL_BW_Calm", "DL_BW_Calm");
+void DL_BW_Calm()
+{
+	if (!LAi_IsBoardingProcess()) return;
+	if (!dl_bw_deckCleared) return;
+	DL_BW_CalmDeck();
+}
+
+void DL_KO_OnDeckWon()
+{
+	dl_bw_deckCleared = true;
+	DL_DN_DeckEnd();
+	DL_BW_CapsUpAll();
+	DL_BW_CalmDeck();
+	PostEvent("DL_BW_Calm", 1500);
+	if (dl_ko_state == 1) DL_KO_WakeUp();
+}
+
+void DL_KO_WakeUp()
+{
+	dl_ko_state = 3;
+	dl_ko_won = true;
+	DL_KO_Stand();
+	if (pchar.model.animation == "man") // the only animation set with a get-up move
+	{
+		CharacterPlayAction(pchar, "");
+		CharacterPlayAction(pchar, "Ground_StandUp");
+	}
+	float hp = LAi_GetCharacterMaxHP(pchar) * 0.01 * (15 + rand(5));
+	if (hp < 1.0) hp = 1.0;
+	LAi_SetCurHP(pchar, hp);
+	Log_Info(DL_GB_Tx("dl_gb_cometo", "", "", "", ""));
+	trace("DL knocked out: deck won, the captain gets up with " + makeint(hp) + " HP");
+}
+
+// ============ DungenLabs Boarding Waves: lying on the deck (type "dldown") ============
+// Like the game's own knocked out officers (type injure): the AI and the animations are put
+// aside, he falls with death_2 straight from the fight (no putting the sword away first) and
+// then lies there. Unlike injure he never gets up on his own: a mate helps him, the deck is
+// won, or (the player) he comes to.
+void DL_DN_ToGround(aref chr)
+{
+	aref arBack, arType;
+	CharacterPlayAction(chr, "");
+	DeleteAttribute(chr, "chr_ai_back");
+	DeleteAttribute(chr, "actions_back");
+	makearef(arBack, chr.chr_ai_back);
+	makearef(arType, chr.chr_ai);
+	CopyAttributes(arBack, arType);
+	makearef(arBack, chr.actions_back);
+	makearef(arType, chr.actions);
+	CopyAttributes(arBack, arType);
+	DeleteAttribute(chr, "chr_ai.type");
+	chr.chr_ai.type = "dldown";
+	chr.chr_ai.type.death_ani = 0;
+	SetCharacterTask_Stay(chr);
+	DeleteAttribute(chr, "chr_ai.tmpl");
+	chr.chr_ai.tmpl = LAI_TMPL_STAY;
+	LAi_group_MoveCharacter(chr, LAI_GROUP_ACTOR);
+	LAi_group_SetRelation(LAI_GROUP_ACTOR, LAI_GROUP_BRDENEMY, LAI_GROUP_NEITRAL);
+	LAi_SetNoTarget(chr, 1, 1, false);
+	CharacterPlayAction(chr, "death_2");
+	SendMessage(chr, "lsl", MSG_CHARACTER_EX_MSG, "IsIntangible", true);
+	IgnoreCollision(chr, true);
+	if (sti(chr.index) != nMainCharacterIndex) LAi_SetNoDetectEx(chr, 1, 0, 1, 0); // nobody perceives him, any chase on him is dropped
+}
+
+// back to what he was before he fell (AI, group and animations); bKeepLying keeps the lying moves
+void DL_DN_FromGround(aref chr, bool bKeepLying)
+{
+	aref arBack, arType;
+	CharacterPlayAction(chr, "");
+	if (CheckAttribute(chr, "chr_ai_back"))
+	{
+		DeleteAttribute(chr, "chr_ai.type");
+		makearef(arBack, chr.chr_ai_back);
+		makearef(arType, chr.chr_ai);
+		CopyAttributes(arType, arBack);
+	}
+	if (!bKeepLying)
+	{
+		if (CheckAttribute(chr, "actions_back"))
+		{
+			makearef(arBack, chr.actions_back);
+			makearef(arType, chr.actions);
+			CopyAttributes(arType, arBack);
+			EndChangeCharacterActions(chr);
+		}
+	}
+	DeleteAttribute(chr, "chr_ai_back");
+	DeleteAttribute(chr, "actions_back");
+	SendMessage(chr, "lsl", MSG_CHARACTER_EX_MSG, "IsIntangible", false);
+	IgnoreCollision(chr, false);
+	LAi_DelNoTarget(chr);
+	if (CheckAttribute(chr, "chr_ai.group")) LAi_group_MoveCharacter(chr, chr.chr_ai.group);
+}
+
+void LAi_type_dldown_Init(aref chr)
+{
+	SetCharacterTask_Stay(chr);
+}
+
+void LAi_type_dldown_CharacterUpdate(aref chr, float dltTime)
+{
+	if (!CheckAttribute(chr, "chr_ai.type.death_ani")) return;
+	chr.chr_ai.type.death_ani = sti(chr.chr_ai.type.death_ani) + 1;
+	if (sti(chr.chr_ai.type.death_ani) > 30) // the fall is over
+	{
+		CharacterPlayAction(chr, "");
+		LAi_SetDefaultLayAnimation(chr);
+		DeleteAttribute(chr, "chr_ai.type.death_ani");
+	}
+}
+
+bool LAi_type_dldown_CharacterLogin(aref chr)
+{
+	return true;
+}
+
+bool LAi_type_dldown_CharacterLogoff(aref chr)
+{
+	return true;
+}
+
+void LAi_type_dldown_TemplateComplite(aref chr, string tmpl)
+{
+}
+
+void LAi_type_dldown_NeedDialog(aref chr, aref by)
+{
+}
+
+bool LAi_type_dldown_CanDialog(aref chr, aref by)
+{
+	return false;
+}
+
+void LAi_type_dldown_StartDialog(aref chr, aref by)
+{
+}
+
+void LAi_type_dldown_EndDialog(aref chr, aref by)
+{
+}
+
+void LAi_type_dldown_Fire(aref attack, aref enemy, float kDist, bool isFindedEnemy)
+{
+}
+
+void LAi_type_dldown_Attacked(aref chr, aref by)
+{
+}
+
+// ============ DungenLabs Boarding Waves: reinforcements in waves, and a watch on idle men ============
+int  dl_bw_mOwed = 0;
+int  dl_bw_eOwed = 0;
+int  dl_bw_mWave = 3;
+int  dl_bw_eWave = 3;
+int  dl_bw_ticks = 0;
+bool dl_bw_waveRunning = false;
+#define DL_BW_WAVE_MS 8000
+
+// size of the next wave: 1 to 8 by the men in reserve (a quarter of them at most), mostly near the top
+int DL_BW_WaveSize(int reserve)
+{
+	int mx = makeint(reserve / 4);
+	if (mx < 1) mx = 1;
+	if (mx > 8) mx = 8;
+	int a = rand(mx - 1);
+	int b = rand(mx - 1);
+	if (b > a) a = b;
+	return a + 1;
+}
+
+// one of this side fell: his place is owed, and it is paid in a wave
+void DL_BW_Owe(bool bPlayer)
+{
+	if (bPlayer) dl_bw_mOwed++;
+	else dl_bw_eOwed++;
+	DL_BW_WaveCheck(bPlayer, false);
+}
+
+void DL_BW_WaveCheck(bool bPlayer, bool bTimer)
+{
+	string grp = LAI_GROUP_BRDENEMY;
+	int owed = dl_bw_eOwed;
+	int wave = dl_bw_eWave;
+	int share = dl_bw_edeck;
+	int reserve = boarding_enemy_crew;
+	bool broke = dl_bw_ebroke;
+	if (bPlayer)
+	{
+		grp = LAI_GROUP_PLAYER;
+		owed = dl_bw_mOwed;
+		wave = dl_bw_mWave;
+		share = dl_bw_mdeck;
+		reserve = boarding_player_crew;
+		broke = dl_bw_mbroke;
+	}
+	if (owed <= 0) return;
+	if (!dl_bw_deckOn) return;
+	if (dl_bw_reloadPosted) return;
+	bool clear = false;
+	if (broke) clear = true;
+	if (reserve <= 0) clear = true;
+	if (clear)
+	{
+		if (bPlayer) dl_bw_mOwed = 0;
+		else dl_bw_eOwed = 0;
+		return;
+	}
+	int onDeck = DL_BW_CountOnDeck(grp);
+	bool go = false;
+	bool rush = false;
+	if (owed >= wave) go = true;
+	if (onDeck * 3 < share) rush = true; // badly outnumbered: a full wave now
+	if (onDeck <= 0) rush = true;
+	if (rush) go = true;
+	if (bTimer)
+	{
+		if (reserve <= owed) go = true; // the last of the reserve
+	}
+	if (!go) return;
+	int n = owed;
+	if (rush) n = share - onDeck; // badly outnumbered: everyone who fits, from the reserve
+	if (n > reserve) n = reserve;
+	if (n > share - onDeck) n = share - onDeck;
+	if (n <= 0) return;
+	int k;
+	int sent = 0;
+	for (k = 0; k < n; k++)
+	{
+		if (bPlayer)
+		{
+			if (boarding_player_crew < 1) break;
+		}
+		else
+		{
+			if (boarding_enemy_crew < 1) break;
+		}
+		if (!DL_BW_SpawnOne(bPlayer, -1)) break;
+		sent++;
+	}
+	if (bPlayer)
+	{
+		dl_bw_mOwed = dl_bw_mOwed - sent;
+		if (dl_bw_mOwed < 0) dl_bw_mOwed = 0;
+		dl_bw_mWave = DL_BW_WaveSize(boarding_player_crew);
+	}
+	else
+	{
+		dl_bw_eOwed = dl_bw_eOwed - sent;
+		if (dl_bw_eOwed < 0) dl_bw_eOwed = 0;
+		dl_bw_eWave = DL_BW_WaveSize(boarding_enemy_crew);
+	}
+	if (sent > 0) trace("DL waves: a wave of " + sent + " comes aboard (" + grp + "), on deck " + (onDeck + sent) + " of " + share);
+}
+
+void DL_BW_WaveStart()
+{
+	dl_bw_mOwed = 0;
+	dl_bw_eOwed = 0;
+	dl_bw_mWave = DL_BW_WaveSize(boarding_player_crew);
+	dl_bw_eWave = DL_BW_WaveSize(boarding_enemy_crew);
+	if (dl_bw_waveRunning) return;
+	dl_bw_waveRunning = true;
+	PostEvent("DL_BW_WaveTick", DL_BW_WAVE_MS);
+}
+
+#event_handler("DL_BW_WaveTick", "DL_BW_WaveTick");
+void DL_BW_WaveTick()
+{
+	dl_bw_waveRunning = false;
+	if (!LAi_IsBoardingProcess()) return;
+	if (!dl_bw_deckOn) return;
+	DL_BW_WaveCheck(true, true);
+	DL_BW_WaveCheck(false, true);
+	DL_BW_Guard();
+	DL_BW_CapsUp();
+	DL_BW_ArmAll();
+	DL_PK_All();
+	dl_bw_waveRunning = true;
+	PostEvent("DL_BW_WaveTick", DL_BW_WAVE_MS);
+}
+
+// a musketeer who has not moved for a guard tick with enemies in range: ammunition, a fresh
+// start, and if he is still stuck next time, another post on his side
+void DL_BW_MushWatch(ref c, string grp)
+{
+	float x, y, z;
+	if (!GetCharacterPos(c, &x, &y, &z)) return;
+	string ty = "";
+	if (CheckAttribute(c, "chr_ai.type")) ty = c.chr_ai.type;
+	string tm = "";
+	if (CheckAttribute(c, "chr_ai.tmpl")) tm = c.chr_ai.tmpl;
+	string sB = "bullet";
+	int ammo = GetCharacterItem(c, sB);
+	bool still = false;
+	if (CheckAttribute(c, "DLMushX"))
+	{
+		float dx = x - stf(c.DLMushX);
+		float dz = z - stf(c.DLMushZ);
+		if (dx * dx + dz * dz < 0.09) still = true;
+	}
+	c.DLMushX = x;
+	c.DLMushZ = z;
+	if (grp == LAI_GROUP_PLAYER) trace("DL guard: musketeer " + c.id + ":" + ty + "/" + tm + ", bullets " + ammo + ", still " + still);
+	if (!still)
+	{
+		c.DLMushIdle = 0;
+		return;
+	}
+	if (DL_DN_Nearest(c, DL_DN_Foe(grp), 20.0, false) < 0) return; // nobody to shoot at
+	int idle = 0;
+	if (CheckAttribute(c, "DLMushIdle")) idle = sti(c.DLMushIdle);
+	idle++;
+	c.DLMushIdle = idle;
+	if (ammo < 1)
+	{
+		AddItems(c, sB, 20);
+		string sP = LAi_GetAmmoGunpowderType(sB);
+		if (sP != "") AddItems(c, sP, 20);
+		LAi_SetCharacterUseBullet(c, MUSKET_ITEM_TYPE, sB);
+	}
+	DeleteAttribute(c, "DLHelping");
+	LAi_SetWarriorTypeNoGroup(c);
+	if (idle >= 2)
+	{
+		bool bp = false;
+		if (grp == LAI_GROUP_PLAYER) bp = true;
+		string loc = DL_BW_SidePick(bp, dl_bw_limit);
+		if (loc != "") TeleportCharacterToLocator(c, "rld", loc);
+		c.DLMushIdle = 0;
+		trace("DL guard: musketeer " + c.id + " was stuck, moved to " + loc);
+	}
+	else trace("DL guard: musketeer " + c.id + " idle with enemies near, restarted (bullets " + ammo + ")");
+}
+
+// a squadron captain knocked down (the game's officer protection) only gets up by himself when no
+// enemy is near the player or him, which hardly happens in a full boarding: after ~16 s with no
+// enemy within 6 m he starts the game's own get-up
+// up from the game's injured state, here and now (same restore as the injure type's own get-up)
+void DL_BW_CapStand(ref c)
+{
+	DL_DN_FromGround(c, false);
+	LAi_SetImmortal(c, false);
+	LAi_group_MoveCharacter(c, LAI_GROUP_PLAYER);
+	LAi_SetWarriorTypeNoGroup(c);
+	float hp = LAi_GetCharacterMaxHP(c) * 0.25;
+	if (LAi_GetCharacterHP(c) < hp) LAi_SetCurHP(c, hp);
+	CharacterPlayAction(c, "");
+	CharacterPlayAction(c, "Ground_StandUp");
+	c.DLCapDown = 0;
+	trace("DL guard: captain " + c.id + " gets back on his feet");
+}
+
+// the deck is won: every captain of ours still lying there gets up
+void DL_BW_CapsUpAll()
+{
+	int k;
+	ref c;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		c = GetCharacter(dl_bw_jIdx[k]);
+		if (!CheckAttribute(c, "DLBoardCap")) continue;
+		if (LAi_IsDead(c)) continue;
+		if (!CheckAttribute(c, "chr_ai.type")) continue;
+		if (c.chr_ai.type == LAI_TYPE_INJURE) DL_BW_CapStand(c);
+	}
+}
+
+void DL_BW_CapsUp()
+{
+	int k;
+	ref c;
+	string pg = LAI_GROUP_PLAYER;
+	for (k = 0; k < dl_bw_jn; k++)
+	{
+		c = GetCharacter(dl_bw_jIdx[k]);
+		if (!CheckAttribute(c, "DLBoardCap")) continue;
+		if (LAi_IsDead(c)) continue;
+		if (!CheckAttribute(c, "chr_ai.type")) continue;
+		if (c.chr_ai.type != LAI_TYPE_INJURE)
+		{
+			c.DLCapDown = 0;
+			continue;
+		}
+		int n = 0;
+		if (CheckAttribute(c, "DLCapDown")) n = sti(c.DLCapDown);
+		n++;
+		c.DLCapDown = n;
+		trace("DL guard: captain " + c.id + " is down (" + n + ")");
+		if (n < 2) continue;
+		if (n < 4)
+		{
+			if (DL_DN_Nearest(c, LAI_GROUP_BRDENEMY, DL_DN_SAFE_DIST, false) >= 0) continue; // still in the thick of it
+		}
+		DL_BW_CapStand(c); // ~16 s with nobody on him, or ~32 s whatever happens
+	}
+}
+
+// nobody of either side stands idle: a helper whose man is gone, or anyone left in a passive
+// type (actor, stay, citizen...), goes back to fighting
+void DL_BW_Guard()
+{
+	int i, idx, t;
+	ref c, d;
+	string ty, grp;
+	string list = "";
+	bool fix;
+	dl_bw_ticks++;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "chr_ai.group")) continue;
+		grp = c.chr_ai.group;
+		fix = false;
+		if (grp == LAI_GROUP_PLAYER) fix = true;
+		if (grp == LAI_GROUP_BRDENEMY) fix = true;
+		if (!fix) continue;
+		if (LAi_IsDead(c)) continue;
+		if (DL_DN_IsDown(c)) continue;
+		ty = "";
+		if (CheckAttribute(c, "chr_ai.type")) ty = c.chr_ai.type;
+		if (grp == LAI_GROUP_PLAYER)
+		{
+			if (CheckAttribute(c, "chr_ai.tmpl")) list = list + " " + c.id + ":" + ty + "/" + c.chr_ai.tmpl;
+			else list = list + " " + c.id + ":" + ty;
+		}
+		if (CheckAttribute(c, "DLHelping"))
+		{
+			t = sti(c.DLHelping);
+			fix = true;
+			if (t >= 0)
+			{
+				d = &Characters[t];
+				if (DL_DN_IsDown(d))
+				{
+					if (sti(d.DLDown.helper) == idx) fix = false;
+				}
+			}
+			if (!fix) continue;
+			DeleteAttribute(c, "DLHelping");
+			LAi_SetWarriorTypeNoGroup(c);
+			trace("DL guard: " + c.id + " was helping a man who is gone, back to the fight");
+			continue;
+		}
+		if (DL_BW_HasMushAnim(c))
+		{
+			DL_BW_MushWatch(c, grp);
+			continue;
+		}
+		if (IsOfficer(c)) continue;
+		fix = false;
+		if (ty == "actor") fix = true;
+		if (ty == "stay") fix = true;
+		if (ty == "citizen") fix = true;
+		if (ty == "") fix = true;
+		if (!fix) continue;
+		LAi_SetWarriorTypeNoGroup(c);
+		trace("DL guard: " + c.id + " (" + grp + ") stood idle as '" + ty + "', back to the fight");
+	}
+	if (dl_bw_ticks - makeint(dl_bw_ticks / 2) * 2 == 0) trace("DL guard: ours standing:" + list);
+}
+
+// ============ Grapple and Board: nobody fights with bare fists ============
+// A fighter who comes aboard with no blade (or only his fists) draws one he carries, or is
+// handed a sabre for his rank (the game's own choice for its sailors). Borrowed sabres go back
+// after the boarding.
+bool DL_BW_Unarmed(ref c)
+{
+	if (DL_BW_HasMushAnim(c)) return false;
+	string b = GetCharacterEquipByGroup(c, BLADE_ITEM_TYPE);
+	if (b == "") return true;
+	if (b == "unarmed") return true;
+	return false;
+}
+
+void DL_BW_ArmUp(ref c)
+{
+	if (!DL_BW_Unarmed(c)) return;
+	string prev = GetCharacterEquipByGroup(c, BLADE_ITEM_TYPE);
+	string own = FindCharacterItemByGroup(c, BLADE_ITEM_TYPE);
+	if (own != "")
+	{
+		if (own != "unarmed")
+		{
+			EquipCharacterByItem(c, own);
+			trace("DL arms: " + c.id + " draws his own " + own);
+			return;
+		}
+	}
+	string blade = LAi_NPC_EquipBladeSelection(c);
+	if (blade == "") return;
+	GiveItem2Character(c, blade);
+	EquipCharacterByItem(c, blade);
+	c.DLTempBlade = blade;
+	c.DLTempBlade.prev = prev;
+	trace("DL arms: " + c.id + " is handed a " + blade + " for the boarding");
+}
+
+// everyone standing on this deck, both sides
+void DL_BW_ArmAll()
+{
+	int i, idx;
+	ref c;
+	string grp;
+	bool side;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "chr_ai.group")) continue;
+		grp = c.chr_ai.group;
+		side = false;
+		if (grp == LAI_GROUP_PLAYER) side = true;
+		if (grp == LAI_GROUP_BRDENEMY) side = true;
+		if (!side) continue;
+		if (LAi_IsDead(c)) continue;
+		DL_BW_ArmUp(c);
+	}
+}
+
+void DL_BW_GiveBack(ref c)
+{
+	if (!CheckAttribute(c, "DLTempBlade")) return;
+	string blade = c.DLTempBlade;
+	string prev = "";
+	if (CheckAttribute(c, "DLTempBlade.prev")) prev = c.DLTempBlade.prev;
+	DeleteAttribute(c, "DLTempBlade");
+	TakeItemFromCharacter(c, blade);
+	if (prev != "")
+	{
+		if (GetCharacterItem(c, prev) > 0) EquipCharacterByItem(c, prev);
+	}
+}
+
+// after the boarding: borrowed sabres back from our officers and captains
+void DL_BW_ReturnBlades()
+{
+	int i, idx;
+	for (i = 1; i < 4; i++)
+	{
+		idx = GetOfficersIndex(pchar, i);
+		if (idx >= 0) DL_BW_GiveBack(GetCharacter(idx));
+	}
+	for (i = 0; i < dl_bw_jn; i++) DL_BW_GiveBack(GetCharacter(dl_bw_jIdx[i]));
+}
+
+// ============ Grapple and Board: picking up a better blade ============
+// A fighter standing by a body that carries a clearly better blade (what the game leaves on the
+// dead for the player's search) bends down and takes it, when no enemy is right on him.
+#define DL_PK_DIST   2.5
+#define DL_PK_SAFE   4.0
+#define DL_PK_TICKS  3     // at most once every 3 guard ticks (about 24 s) per man
+
+float DL_PK_BladeDmg(string id)
+{
+	if (id == "") return 0.0;
+	if (id == "unarmed") return 0.0;
+	ref it = ItemsFromID(id);
+	if (!CheckAttribute(it, "dmg_max")) return 0.0;
+	return stf(it.dmg_max);
+}
+
+// the best blade lying on a body near c, "" if none clearly better than his; fills dl_pk_from
+int dl_pk_from = -1;
+string DL_PK_FindBetter(ref c)
+{
+	int k, ci;
+	float d, best, mine, dm;
+	string id, bestId;
+	aref items, it;
+	ref dead, ri;
+	float cx, cy, cz, x, y, z;
+	if (!GetCharacterPos(c, &cx, &cy, &cz)) return "";
+	mine = DL_PK_BladeDmg(GetCharacterEquipByGroup(c, BLADE_ITEM_TYPE));
+	best = mine * 1.25;
+	if (best < 1.0) best = 1.0;
+	bestId = "";
+	dl_pk_from = -1;
+	for (k = 0; k < Dead_Char_num; k++)
+	{
+		if (!CheckAttribute(&Dead_Characters[k], "items")) continue;
+		if (!CheckAttribute(&Dead_Characters[k], "index")) continue;
+		ci = sti(Dead_Characters[k].index);
+		if (ci < 0) continue;
+		dead = &Characters[ci];
+		if (!LAi_IsDead(dead)) continue; // never the downed who still live
+		if (!GetCharacterPos(dead, &x, &y, &z)) continue;
+		d = sqrt((x - cx) * (x - cx) + (z - cz) * (z - cz));
+		if (d > DL_PK_DIST) continue;
+		makearef(items, Dead_Characters[k].items);
+		int n = GetAttributesNum(items);
+		int j;
+		for (j = 0; j < n; j++)
+		{
+			it = GetAttributeN(items, j);
+			id = GetAttributeName(it);
+			if (sti(GetAttributeValue(it)) <= 0) continue;
+			ri = ItemsFromID(id);
+			if (!CheckAttribute(ri, "groupID")) continue;
+			if (ri.groupID != BLADE_ITEM_TYPE) continue;
+			dm = DL_PK_BladeDmg(id);
+			if (dm > best)
+			{
+				best = dm;
+				bestId = id;
+				dl_pk_from = k;
+			}
+		}
+	}
+	return bestId;
+}
+
+void DL_PK_Try(ref c)
+{
+	if (DL_BW_HasMushAnim(c)) return;
+	if (CheckAttribute(c, "DLHelping")) return;
+	if (CheckAttribute(c, "DLPicking")) return;
+	if (CheckAttribute(c, "DLPickTick"))
+	{
+		if (dl_bw_ticks - sti(c.DLPickTick) < DL_PK_TICKS) return;
+	}
+	string grp = c.chr_ai.group;
+	if (DL_DN_Nearest(c, DL_DN_Foe(grp), DL_PK_SAFE, false) >= 0) return;
+	string id = DL_PK_FindBetter(c);
+	if (id == "") return;
+	int k = dl_pk_from;
+	c.DLPickTick = dl_bw_ticks;
+	c.DLPicking = id;
+	c.DLPicking.from = k;
+	CharacterPlayAction(c, "");
+	CharacterPlayAction(c, "Ground_SitDown");
+	PostEvent("DL_PK_Take", 1200, "l", sti(c.index));
+}
+
+#event_handler("DL_PK_Take", "DL_PK_Take");
+void DL_PK_Take()
+{
+	int ci = GetEventData();
+	ref c = &Characters[ci];
+	if (!CheckAttribute(c, "DLPicking")) return;
+	string id = c.DLPicking;
+	int k = sti(c.DLPicking.from);
+	DeleteAttribute(c, "DLPicking");
+	if (LAi_IsDead(c)) return;
+	if (DL_DN_IsDown(c)) return;
+	CharacterPlayAction(c, "");
+	CharacterPlayAction(c, "Ground_StandUp");
+	if (k < 0) return;
+	if (k >= Dead_Char_num) return;
+	if (!CheckAttribute(&Dead_Characters[k], "items." + id)) return;
+	if (sti(Dead_Characters[k].items.(id)) <= 0) return;
+	Dead_Characters[k].items.(id) = sti(Dead_Characters[k].items.(id)) - 1;
+	if (sti(Dead_Characters[k].items.(id)) <= 0) DeleteAttribute(&Dead_Characters[k], "items." + id);
+	GiveItem2Character(c, id);
+	EquipCharacterByItem(c, id);
+	DeleteAttribute(c, "DLTempBlade"); // a blade of his own now, nothing to give back
+	string from = "a body";
+	if (CheckAttribute(&Dead_Characters[k], "id")) from = Dead_Characters[k].id;
+	trace("DL arms: " + c.id + " picks up " + id + " from " + from);
+}
+
+// from the guard: anyone standing may look for a better blade
+void DL_PK_All()
+{
+	int i, idx;
+	ref c;
+	string grp;
+	bool side;
+	if (Dead_Char_num <= 0) return;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == nMainCharacterIndex) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "chr_ai.group")) continue;
+		grp = c.chr_ai.group;
+		side = false;
+		if (grp == LAI_GROUP_PLAYER) side = true;
+		if (grp == LAI_GROUP_BRDENEMY) side = true;
+		if (!side) continue;
+		if (LAi_IsDead(c)) continue;
+		if (DL_DN_IsDown(c)) continue;
+		DL_PK_Try(c);
+	}
+}
+
+// ============ DungenLabs Boarding Waves: downed fighters ============
+// A lethal blow on a sailor of either side may only knock him down. He lies where he fell,
+// out of the fight. A free mate of his nearby kneels by him and gets him up with a little
+// health. An enemy who stands over him finishes him off. At the end of a deck our downed
+// men get up and go back to the crew, theirs are taken prisoner.
+#define DL_DN_CHANCE     35   // % of lethal blows that only knock a sailor down
+#define DL_DN_HEAVY      15   // % after a crushing blow (hp below -30% of max)
+#define DL_DN_HELP_DIST  8.0  // a mate this close (and not in a fight) comes to help
+#define DL_DN_BUSY_DIST  4.0  // an enemy this close keeps a mate busy
+#define DL_DN_KNEEL_DIST 1.6
+#define DL_DN_HELP_SECS  4
+#define DL_DN_HELP_LIMIT 8    // seconds a mate may take to reach and raise him
+#define DL_DN_BLEED_SECS 60   // a man nobody raises dies of his wounds after this
+#define DL_DN_SAFE_DIST  6.0  // nobody kneels by a man with an enemy this close
+#define DL_DN_KILL_DIST  1.8
+#define DL_DN_KILL_SECS  5    // an enemy has to stand over him this long
+#define DL_DN_GUARD_DIST 4.0  // a mate of his this close keeps the enemy off him
+#define DL_DN_MAX        32
+int  dl_dn_list[32];
+int  dl_dn_n = 0;
+int  dl_dn_eTaken = 0;
+int  dl_dn_bid = 0;
+bool dl_dn_running = false;
+
+void DL_DN_Clear()
+{
+	dl_dn_n = 0;
+	dl_dn_running = false;
+}
+
+bool DL_DN_IsDown(ref c)
+{
+	if (!CheckAttribute(c, "DLDown")) return false;
+	if (c.DLDown != "1") return false;
+	return true;
+}
+
+// a sailor of a boarding side who stands and fights
+bool DL_DN_IsStanding(ref c, string grp)
+{
+	if (!CheckAttribute(c, "chr_ai.group")) return false;
+	if (c.chr_ai.group != grp) return false;
+	if (LAi_IsDead(c)) return false;
+	if (DL_DN_IsDown(c)) return false;
+	return true;
+}
+
+float DL_DN_Dist(ref a, ref b)
+{
+	float d = 1000.0;
+	if (!GetCharacterDistByChr(a, b, &d)) return 1000.0;
+	return d;
+}
+
+string DL_DN_Foe(string grp)
+{
+	if (grp == LAI_GROUP_PLAYER) return LAI_GROUP_BRDENEMY;
+	return LAI_GROUP_PLAYER;
+}
+
+// nearest standing character of group grp to c, -1 if none within maxd
+int DL_DN_Nearest(ref c, string grp, float maxd, bool onlySailors)
+{
+	int i, idx;
+	int best = -1;
+	float d;
+	float bd = maxd;
+	ref o;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (idx == sti(c.index)) continue;
+		o = &Characters[idx];
+		if (!DL_DN_IsStanding(o, grp)) continue;
+		if (onlySailors)
+		{
+			if (idx == nMainCharacterIndex) continue;
+			if (!CheckAttribute(o, "AboardFantom")) continue;
+			if (DL_BW_HasMushAnim(o)) continue;
+			if (CheckAttribute(o, "DLHelping")) continue;
+		}
+		d = DL_DN_Dist(c, o);
+		if (d < bd)
+		{
+			bd = d;
+			best = idx;
+		}
+	}
+	return best;
+}
+
+// called by LAi_CheckKillCharacter for everyone but the player
+bool DL_DN_OnLethal(aref chr)
+{
+	if (!dl_bw_deckOn) return false;
+	if (!LAi_IsBoardingProcess()) return false;
+	if (!CheckAttribute(chr, "chr_ai.hp")) return false;
+	if (stf(chr.chr_ai.hp) >= 1.0) return false;
+	if (DL_DN_IsDown(chr))
+	{
+		chr.chr_ai.hp = 1.0; // a stray blow on a man already down
+		return true;
+	}
+	if (SendMessage(chr, "ls", MSG_CHARACTER_EX_MSG, "IsDead")) return false;
+	if (!CheckAttribute(chr, "AboardFantom")) return false;
+	if (CheckAttribute(chr, "CaptanId")) return false;
+	if (DL_BW_HasMushAnim(chr)) return false;
+	if (!CheckAttribute(chr, "chr_ai.group")) return false;
+	string grp = chr.chr_ai.group;
+	bool side = false;
+	if (grp == LAI_GROUP_PLAYER) side = true;
+	if (grp == LAI_GROUP_BRDENEMY) side = true;
+	if (!side) return false;
+	if (CheckAttribute(chr, "DLDownBid"))
+	{
+		if (sti(chr.DLDownBid) == dl_dn_bid) return false; // once per boarding
+	}
+	chr.DLDownBid = dl_dn_bid;
+	if (dl_dn_n >= DL_DN_MAX) return false;
+	int chance = DL_DN_CHANCE;
+	if (stf(chr.chr_ai.hp) < 0.0 - 0.3 * LAi_GetCharacterMaxHP(chr)) chance = DL_DN_HEAVY;
+	if (rand(99) >= chance) return false;
+	DL_DN_Down(chr, grp);
+	return true;
+}
+
+void DL_DN_Down(aref chr, string grp)
+{
+	DL_BW_Base_CheckGroupQuest(chr); // he no longer fights: if he was the last one standing the deck ends
+	chr.DLDown = "1";
+	chr.DLDown.grp = grp;
+	chr.DLDown.secs = 0;
+	chr.DLDown.near = 0;
+	chr.DLDown.helper = -1;
+	chr.DLDown.help = 0;
+	chr.chr_ai.hp = 1.0;
+	DL_DN_ToGround(chr); // falls straight from the fight, no putting the sword away first
+	dl_dn_list[dl_dn_n] = sti(chr.index);
+	dl_dn_n++;
+	Log_Info(DL_GB_Tx("dl_gb_down", GetFullName(chr), "", "", ""));
+	trace("DL downed: " + chr.id + " (" + grp + ") is down, " + dl_dn_n + " down on deck");
+	if (!dl_dn_running)
+	{
+		dl_dn_running = true;
+		PostEvent("DL_DN_Tick", 1000);
+	}
+}
+
+int DL_DN_Helpers(string grp)
+{
+	int i, idx;
+	int n = 0;
+	ref c;
+	for (i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		c = &Characters[idx];
+		if (!CheckAttribute(c, "DLHelping")) continue;
+		if (!CheckAttribute(c, "chr_ai.group")) continue;
+		if (c.chr_ai.group != grp) continue;
+		n++;
+	}
+	return n;
+}
+
+void DL_DN_Forget(int k)
+{
+	dl_dn_n--;
+	if (k < dl_dn_n) dl_dn_list[k] = dl_dn_list[dl_dn_n];
+}
+
+void DL_DN_ReleaseHelper(ref d)
+{
+	int h = sti(d.DLDown.helper);
+	d.DLDown.helper = -1;
+	d.DLDown.help = 0;
+	if (h < 0) return;
+	ref hc = &Characters[h];
+	DeleteAttribute(hc, "DLHelping");
+	if (LAi_IsDead(hc)) return;
+	if (DL_DN_IsDown(hc)) return;
+	LAi_SetWarriorTypeNoGroup(hc);
+}
+
+// back on his feet in his own side, with a little health
+void DL_DN_Stand(ref d, int helper)
+{
+	string grp = d.DLDown.grp;
+	DL_DN_ReleaseHelper(d);
+	DeleteAttribute(d, "DLDown");
+	DL_DN_FromGround(d, false);
+	LAi_group_MoveCharacter(d, grp);
+	LAi_SetWarriorTypeNoGroup(d);
+	CharacterPlayAction(d, "");
+	CharacterPlayAction(d, "Ground_StandUp");
+	float hp = LAi_GetCharacterMaxHP(d) * 0.01 * (10 + rand(10));
+	if (hp < 1.0) hp = 1.0;
+	LAi_SetCurHP(d, hp);
+	if (helper >= 0)
+	{
+		Log_Info(DL_GB_Tx("dl_gb_helps", GetFullName(&Characters[helper]), GetFullName(d), "", ""));
+		trace("DL downed: " + Characters[helper].id + " gets " + d.id + " up with " + makeint(hp) + " HP");
+	}
+}
+
+// an enemy stood over him: now he really dies (and waves may send a man in his place)
+void DL_DN_Finish(ref d, int killer)
+{
+	string grp = d.DLDown.grp;
+	DL_DN_ReleaseHelper(d);
+	DeleteAttribute(d, "DLDown");
+	DL_DN_FromGround(d, true); // dies where he lies
+	LAi_group_MoveCharacter(d, grp);
+	Log_Info(DL_GB_Tx("dl_gb_finish", GetFullName(&Characters[killer]), GetFullName(d), "", ""));
+	trace("DL downed: " + Characters[killer].id + " finishes off " + d.id);
+	d.chr_ai.hp = 0.0;
+	LAi_CheckKillCharacter(d);
+}
+
+// nobody came for him: he dies of his wounds where he lies (and his side may send a man in his place)
+void DL_DN_BleedOut(ref d)
+{
+	string grp = d.DLDown.grp;
+	DL_DN_ReleaseHelper(d);
+	DeleteAttribute(d, "DLDown");
+	DL_DN_FromGround(d, true);
+	LAi_group_MoveCharacter(d, grp);
+	trace("DL downed: " + d.id + " dies of his wounds");
+	d.chr_ai.hp = 0.0;
+	LAi_CheckKillCharacter(d);
+}
+
+#event_handler("DL_DN_Tick", "DL_DN_Tick");
+void DL_DN_Tick()
+{
+	int k, idx, h, foe;
+	ref d;
+	ref hc;
+	string grp;
+	dl_dn_running = false;
+	if (!dl_bw_deckOn) return;
+	if (!LAi_IsBoardingProcess()) return;
+	// a stray blow from another mod's hook (LAi_group_Attack) can turn their crew on the men lying down
+	LAi_group_SetRelation(LAI_GROUP_ACTOR, LAI_GROUP_BRDENEMY, LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(LAI_GROUP_ACTOR, LAI_GROUP_PLAYER, LAI_GROUP_NEITRAL);
+	k = 0;
+	while (k < dl_dn_n)
+	{
+		idx = dl_dn_list[k];
+		d = &Characters[idx];
+		if (!DL_DN_IsDown(d))
+		{
+			if (CheckAttribute(d, "DLDown.helper")) DL_DN_ReleaseHelper(d); // nobody stays waiting on a man who is gone
+			DL_DN_Forget(k);
+			continue;
+		}
+		grp = d.DLDown.grp;
+		d.DLDown.secs = sti(d.DLDown.secs) + 1;
+		// an enemy standing over him finishes him off
+		foe = DL_DN_Nearest(d, DL_DN_Foe(grp), DL_DN_KILL_DIST, false);
+		if (foe >= 0)
+		{
+			if (DL_DN_Nearest(d, grp, DL_DN_GUARD_DIST, false) >= 0) foe = -1; // a mate stands over him
+		}
+		if (foe >= 0) d.DLDown.near = sti(d.DLDown.near) + 1;
+		else d.DLDown.near = 0;
+		if (sti(d.DLDown.near) >= DL_DN_KILL_SECS)
+		{
+			DL_DN_Forget(k);
+			DL_DN_Finish(d, foe);
+			continue;
+		}
+		if (sti(d.DLDown.secs) > DL_DN_BLEED_SECS)
+		{
+			if (sti(d.DLDown.helper) < 0)
+			{
+				DL_DN_Forget(k);
+				DL_DN_BleedOut(d);
+				continue;
+			}
+		}
+		// a mate comes to help
+		h = sti(d.DLDown.helper);
+		if (h >= 0)
+		{
+			hc = &Characters[h];
+			if (!DL_DN_IsStanding(hc, grp)) h = -1;
+			else
+			{
+				if (DL_DN_Nearest(hc, DL_DN_Foe(grp), DL_DN_BUSY_DIST, false) >= 0) h = -1; // he has to fight
+				if (DL_DN_Nearest(d, DL_DN_Foe(grp), DL_DN_SAFE_DIST, false) >= 0) h = -1; // too hot around the man down
+			}
+			if (h >= 0)
+			{
+				d.DLDown.helpT = sti(d.DLDown.helpT) + 1;
+				if (sti(d.DLDown.helpT) > DL_DN_HELP_LIMIT) h = -1; // took too long: back to the fight
+			}
+			if (h < 0) DL_DN_ReleaseHelper(d);
+		}
+		if (h < 0)
+		{
+			h = -1;
+			bool canHelp = true;
+			if (DL_DN_Nearest(d, DL_DN_Foe(grp), DL_DN_SAFE_DIST, false) >= 0) canHelp = false;
+			if (DL_DN_Helpers(grp) * 4 >= DL_BW_CountOnDeck(grp)) canHelp = false; // a quarter of the side at most
+			if (canHelp) h = DL_DN_Nearest(d, grp, DL_DN_HELP_DIST, true);
+			if (h >= 0)
+			{
+				hc = &Characters[h];
+				if (DL_DN_Nearest(hc, DL_DN_Foe(grp), DL_DN_BUSY_DIST, false) >= 0) h = -1;
+			}
+			if (h >= 0)
+			{
+				hc.DLHelping = idx;
+				d.DLDown.helper = h;
+				d.DLDown.help = 0;
+				d.DLDown.helpT = 0;
+				LAi_SetActorTypeNoGroup(hc); // keeps his side: he can be hit while he helps
+				LAi_ActorFollow(hc, d, "", 10.0);
+			}
+		}
+		if (h >= 0)
+		{
+			hc = &Characters[h];
+			if (sti(d.DLDown.help) > 0)
+			{
+				d.DLDown.help = sti(d.DLDown.help) + 1;
+				if (sti(d.DLDown.help) > DL_DN_HELP_SECS)
+				{
+					CharacterPlayAction(hc, "");
+					CharacterPlayAction(hc, "Ground_StandUp");
+					DL_DN_Forget(k);
+					DL_DN_Stand(d, h);
+					continue;
+				}
+			}
+			else
+			{
+				if (DL_DN_Dist(hc, d) <= DL_DN_KNEEL_DIST)
+				{
+					d.DLDown.help = 1;
+					LAi_ActorTurnToCharacter(hc, d);
+					CharacterPlayAction(hc, "Ground_SitDown");
+				}
+			}
+		}
+		k++;
+	}
+	if (dl_dn_n > 0)
+	{
+		dl_dn_running = true;
+		PostEvent("DL_DN_Tick", 1000);
+	}
+}
+
+// the deck is won (or lost): our downed men get up and rejoin the crew, theirs are taken
+void DL_DN_DeckEnd()
+{
+	int k;
+	ref d;
+	int ours = 0;
+	int theirs = 0;
+	for (k = 0; k < dl_dn_n; k++)
+	{
+		d = &Characters[dl_dn_list[k]];
+		if (!DL_DN_IsDown(d)) continue;
+		if (d.DLDown.grp == LAI_GROUP_PLAYER)
+		{
+			DL_DN_Stand(d, -1);
+			ours++;
+		}
+		else
+		{
+			DL_DN_ReleaseHelper(d);
+			d.DLDown = "2"; // stays on the deck as a prisoner (lying, out of the fight)
+			theirs++;
+		}
+	}
+	dl_dn_eTaken = dl_dn_eTaken + theirs;
+	dl_dn_n = 0;
+	if (ours + theirs > 0) trace("DL downed: deck over, " + ours + " of ours get up, " + theirs + " of theirs taken");
+}
+
+
+// nobody of ours is left standing: on an ordinary ship his surviving crew carries him
+// back aboard and the boarding is lost (forts and quest boardings keep the death)
+bool DL_KO_CanRetreat()
+{
+	if (IsFort) return false;
+	if (boarding_location_type != BRDLT_SHIP) return false;
+	if (boarding_enemy.id == "Royal_SanJacinto_Cap") return false;
+	if (boarding_enemy.id == "Royal_Margarita_Cap") return false;
+	return true;
+}
+
+void DL_KO_Retreat()
+{
+	dl_ko_state = 3;
+	dl_ko_backAboard = true;
+	dl_ko_enemyLeft = DL_BW_CountOnDeck(LAI_GROUP_BRDENEMY) + boarding_enemy_crew + dl_bw_efuture;
+	DL_KO_Stand();
+	float hp = LAi_GetCharacterMaxHP(pchar) * 0.01 * (15 + rand(5));
+	if (hp < 1.0) hp = 1.0;
+	LAi_SetCurHP(pchar, hp);
+	DelEventHandler("Control Activation", "LAi_ActivateReload");
+	Log_Info(DL_GB_Tx("dl_gb_carry", Characters[dl_ko_rescueTo].Ship.Name, "", "", ""));
+	trace("DL knocked out: nobody of ours left on deck, the crew carries the captain back aboard (reserve " + boarding_player_crew + ", enemy left " + dl_ko_enemyLeft + ")");
+	LAi_ReloadBoarding();
+}
+
+// called from LAi_ReloadEndFade once the deck is unloaded: the end of a boarding without the capture
+bool DL_KO_RetreatNow()
+{
+	if (!dl_ko_backAboard) return false;
+	dl_ko_backAboard = false;
+	ResetSoundBoarding();
+	SendMessage(&Particles, "l", PS_CLEAR_CAPTURED);
+	DelEventHandler("LAi_event_GroupKill", "LAi_BoardingGroupKill");
+	boarding_location = -1;
+	float crew = boarding_player_crew * boarding_player_crew_per_chr;
+	int deadCrew = makeint(boarding_player_base_crew - crew + 0.3);
+	if (deadCrew < 0) deadCrew = 0;
+	bQuestCheckProcessFreeze = false;
+	RemoveCharacterGoodsSelf(pchar, GOOD_WEAPON, deadCrew);
+	Statistic_AddValue(pchar, "Sailors_dead", deadCrew);
+	Statistic_AddValue(pchar, "DeadCrewBoard", deadCrew);
+	AddCrewMorale(pchar, -10);
+	SetCrewQuantityOverMax(pchar, MakeInt(crew + 0.3));
+	DL_BW_ReturnCompanions(MakeInt(crew + 0.3));
+	if (boarding_echr_index >= 0)
+	{
+		SetCrewQuantity(&Characters[boarding_echr_index], MakeInt(dl_ko_enemyLeft * boarding_enemy_crew_per_chr + 0.3));
+		boarding_echr_index = -1;
+	}
+	Log_SetActiveAction("Nothing");
+	EndBattleLandInterface();
+	pchar.location = boarding_adr[0].location;
+	pchar.location.group = boarding_adr[0].group;
+	pchar.location.locator = boarding_adr[0].locator;
+	int i, idx;
+	for (i = 1; i < 4; i++)
+	{
+		idx = GetOfficersIndex(pchar, i);
+		if (idx < 0) continue;
+		Characters[idx].location = boarding_adr[i].location;
+		Characters[idx].location.group = boarding_adr[i].group;
+		Characters[idx].location.locator = boarding_adr[i].locator;
+	}
+	LAi_boarding_process = false;
+	trace("DL knocked out: back at sea, crew " + makeint(crew + 0.3) + ", lost " + deadCrew);
+	PostEvent("DL_KO_SeaAgain", 1);
+	return true;
+}
+
+#event_handler("DL_KO_SeaAgain", "DL_KO_SeaAgain");
+void DL_KO_SeaAgain()
+{
+	Return2SeaAfterAbordage();
+	PostEvent("DL_KO_Rescue", 300);
+}
+
+// The boarding is lost while the captain lies knocked out: his men may get him across to another
+// ship of the squadron (not an escorted quest ship). 75% + Endurance + Luck, at most 90%.
+// Nobody near enough, or bad luck: he dies there, as the game would have it.
+
+int DL_KO_RescueShip()
+{
+	int j, cn;
+	int best = -1;
+	float d;
+	float bd = 100000.0;
+	ref c;
+	for (j = 1; j < COMPANION_MAX; j++)
+	{
+		cn = GetCompanionIndex(pchar, j);
+		if (cn <= 0) continue;
+		c = GetCharacter(cn);
+		if (LAi_IsDead(c)) continue;
+		if (!GetRemovable(c)) continue; // escorted ships do not count
+		if (!CheckAttribute(c, "Ship.Type")) continue;
+		if (sti(c.Ship.Type) == SHIP_NOTUSED) continue;
+		d = Ship_GetDistance2D(c, pchar);
+		if (d < bd)
+		{
+			bd = d;
+			best = cn;
+		}
+	}
+	return best;
+}
+
+bool DL_KO_CanRescue()
+{
+	dl_ko_rescueTo = -1;
+	if (!DL_KO_CanRetreat()) return false;
+	int cn = DL_KO_RescueShip();
+	if (cn < 0)
+	{
+		trace("DL knocked out: boarding lost, no ship of the squadron to carry the captain to");
+		return false;
+	}
+	int chance = 75 + GetCharacterSPECIALSimple(pchar, SPECIAL_E) + GetCharacterSPECIALSimple(pchar, SPECIAL_L);
+	if (chance > 90) chance = 90;
+	int roll = rand(99);
+	if (roll >= chance)
+	{
+		trace("DL knocked out: boarding lost, rescue roll " + roll + " vs " + chance + ", the captain dies");
+		return false;
+	}
+	dl_ko_rescueTo = cn;
+	dl_ko_rescueFoe = sti(boarding_enemy.index);
+	trace("DL knocked out: boarding lost, rescue roll " + roll + " vs " + chance + ", carried to " + Characters[cn].id);
+	return true;
+}
+
+// back at sea: the captain takes command of the ship that picked him up (the game's own ship swap)
+#event_handler("DL_KO_Rescue", "DL_KO_Rescue");
+void DL_KO_Rescue()
+{
+	int cn = dl_ko_rescueTo;
+	dl_ko_rescueTo = -1;
+	if (cn < 0) return;
+	if (!bSeaActive) return;
+	ref c = GetCharacter(cn);
+	if (LAi_IsDead(c)) return;
+	int theirs = GetCrewQuantity(c);
+	int ours = GetCrewQuantity(pchar);
+	SeaExchangeCharactersShips(pchar, c, false, false);
+	int total = theirs + ours;
+	int keep = total;
+	int mx = GetMaxCrewQuantity(pchar);
+	if (keep > mx) keep = mx;
+	SetCrewQuantity(pchar, keep);
+	string oldShip = c.Ship.Name;
+	Log_Info(DL_GB_Tx("dl_gb_aboard", pchar.Ship.Name, "", "", ""));
+	// the old flagship is lost to the enemy, cargo and all; her new captain gets away in the boat
+	// (the game's own ShipEscape rescue, granted for this once if he lacks the perk)
+	SetCrewQuantity(c, 0);
+	bool had = CheckAttribute(c, "perks.list.ShipEscape");
+	if (!had) c.perks.list.ShipEscape = "1";
+	int foe = dl_ko_rescueFoe;
+	dl_ko_rescueFoe = -1;
+	if (foe < 0) foe = nMainCharacterIndex;
+	ShipDead(cn, KILL_BY_ABORDAGE, foe);
+	if (!had) DeleteAttribute(c, "perks.list.ShipEscape");
+	if (!LAi_IsDead(c))
+	{
+		if (IsCompanion(c)) RemoveCharacterCompanion(pchar, c);
+		AddPassenger(pchar, c, false);
+		Log_Info(DL_GB_Tx("dl_gb_lostboat", oldShip, GetFullName(c), "", ""));
+	}
+	else Log_Info(DL_GB_Tx("dl_gb_lost", oldShip, "", "", ""));
+	RefreshBattleInterface();
+	int iDead = 0;
+	if (LAi_IsDead(c)) iDead = 1;
+	trace("DL knocked out: rescued aboard " + pchar.Ship.Name + ", crew " + keep + ", old ship " + oldShip + " lost, " + c.id + " dead " + iDead);
+}
+
+// his last man fell: the knock-out ends as the death it would have been
+void DL_KO_Die()
+{
+	dl_ko_state = 2;
+	DL_KO_Stand();
+	Log_Info(DL_GB_Tx("dl_gb_last", "", "", "", ""));
+	trace("DL knocked out: all our men are down, the captain dies (reinforcements ours " + dl_bw_mspawned + ", reserve " + boarding_player_crew + ")");
+	pchar.chr_ai.hp = 0.0;
+	LAi_CheckKillCharacter(pchar);
+}
+// ==================================================================
+
+// ============ DungenLabs Boarding Waves: full deck ============
+// The vanilla loops only fill the free deck locators (often 3 of ours after the
+// captain and officers, at most limit of theirs). Bring both sides up to their share.
+void DL_BW_TopUpLater()
+{
+	if (!dl_bw_deckOn) return;
+	PostEvent("DL_BW_TopUp", 300);
+}
+
+#event_handler("DL_BW_TopUp", "DL_BW_TopUp");
+void DL_BW_TopUp()
+{
+	int k;
+	int am = 0;
+	int ae = 0;
+	if (!dl_bw_deckOn) return;
+	if (dl_bw_reloadPosted) return;
+	int nm = dl_bw_mdeck - DL_BW_CountOnDeck(LAI_GROUP_PLAYER);
+	int ne = dl_bw_edeck - DL_BW_CountOnDeck(LAI_GROUP_BRDENEMY);
+	if (dl_bw_mbroke) nm = 0;
+	if (dl_bw_ebroke) ne = 0;
+	for (k = 0; k < nm; k++)
+	{
+		if (boarding_player_crew < 1) break;
+		if (!DL_BW_SpawnOne(true, -1)) break;
+		am++;
+	}
+	for (k = 0; k < ne; k++)
+	{
+		if (boarding_enemy_crew < 1) break;
+		if (!DL_BW_SpawnOne(false, -1)) break;
+		ae++;
+	}
+	DL_BW_SortOpening();
+	DL_BW_CapsToDeck();
+	DL_BW_ArmAll();
+	if (!dl_bw_mbroke) DL_BW_SwapToMush(true);
+	if (!dl_bw_ebroke) DL_BW_SwapToMush(false);
+	trace("DL waves: deck topped up, ours +" + am + " theirs +" + ae + ", on deck " + dl_bw_mdeck + " vs " + dl_bw_edeck + ", musketeers " + DL_BW_CountMush(LAI_GROUP_PLAYER) + " vs " + DL_BW_CountMush(LAI_GROUP_BRDENEMY));
+}
+
+void DL_KO_Base_EnableReload()
+#endreplace
+#find
+		Log_TestInfo("ENEMY rank bonus = " +bonus_enemy_rank);
+#replacewith
+		Log_TestInfo("ENEMY rank bonus = "  + bonus_enemy_rank);
+		if (dl_bw_active) bonus_enemy_rank = 0; // DL: real numbers on deck already, no rank bonus on top
+#endreplace
+#find
+		Log_TestInfo("PLAYER rank bonus = " +bonus_player_rank);
+#replacewith
+		Log_TestInfo("PLAYER rank bonus = "  + bonus_player_rank);
+		if (dl_bw_active) bonus_player_rank = 0; // DL: real numbers on deck already, no rank bonus on top
+#endreplace
+#find
+			SetCrewQuantity(&Characters[boarding_echr_index], MakeInt(crew + 0.3));
+#replacewith
+			if (dl_bw_active) SetCrewQuantity(&Characters[boarding_echr_index], DL_BW_TakePrisoners()); // DL: survivors split, overboard or taken
+			else SetCrewQuantity(&Characters[boarding_echr_index], MakeInt(crew  + 0.3));
+#endreplace
+#find
+	mcrew = GetWeaponCrew(mchr, mcrew);
+#replacewith
+	mcrew = GetWeaponCrew(mchr,  mcrew);
+	mcrew = mcrew + DL_BW_JoinCompanions(echr); // DL: companions ordered to board this ship come along
+#endreplace
+#find
+		SetCrewQuantityOverMax(GetMainCharacter(), MakeInt(crew + 0.3)); // десант весь ГГ как перегруз команды
+#replacewith
+		SetCrewQuantityOverMax(GetMainCharacter(), MakeInt(crew + 0.3)); // десант весь ГГ как перегруз команды
+		DL_BW_ReturnCompanions(MakeInt(crew + 0.3)); // DL: companions get their survivors back
+#endreplace

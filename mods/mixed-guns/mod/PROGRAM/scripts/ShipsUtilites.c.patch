@@ -1,0 +1,209 @@
+#find
+	int iCannons = sti(refBaseShip.CannonsQuantityMax);
+		
+	return iCannons;
+}
+#replacewith
+	int iCannons = sti(refBaseShip.CannonsQuantityMax);
+		
+	return iCannons;
+}
+
+// DL Mixed Guns -->
+// Ship.Cannons.DLChase = cannon type of the bow and stern guns. Absent = one calibre, as in the base game.
+int dlmg_traces = 0;
+
+void DL_MG_Trace(aref chr, string s)
+{
+	if (sti(chr.index) != GetMainCharacterIndex()) return;
+	if (dlmg_traces >= 80) return;
+	dlmg_traces = dlmg_traces + 1;
+	trace("DL Mixed Guns: " + s);
+}
+
+bool DL_MG_IsChase(string sBort)
+{
+	if (sBort == "fcannon") return true;
+	if (sBort == "bcannon") return true;
+	if (sBort == "cannonf") return true;
+	if (sBort == "cannonb") return true;
+	return false;
+}
+
+int DL_MG_BortType(aref chr, string sBort)
+{
+	int iMain = sti(chr.Ship.Cannons.Type);
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return iMain;
+	if (iMain == CANNON_TYPE_NONECANNON) return iMain;
+	if (!DL_MG_IsChase(sBort)) return iMain;
+	int iChase = sti(chr.Ship.Cannons.DLChase);
+	if (iChase < 0) return iMain;
+	if (iChase >= CANNON_TYPES_QUANTITY) return iMain;
+	return iChase;
+}
+
+void DL_MG_Normalize(aref chr)
+{
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return;
+	if (sti(chr.Ship.Cannons.DLChase) == sti(chr.Ship.Cannons.Type)) DeleteAttribute(chr, "Ship.Cannons.DLChase");
+}
+
+int DL_MG_ChaseQty(aref chr)
+{
+	ref rBase = GetRealShip(sti(chr.ship.type));
+	return GetBortIntactCannonsNum(chr, "fcannon", sti(rBase.fcannon)) + GetBortIntactCannonsNum(chr, "bcannon", sti(rBase.bcannon));
+}
+
+// Cargo weight of the chase guns minus what main battery guns would weigh in their place.
+int DL_MG_WeightDelta(aref chr)
+{
+	int iMain = sti(chr.Ship.Cannons.Type);
+	int iChase = DL_MG_BortType(chr, "fcannon");
+	if (iChase == iMain) return 0;
+	ref rMain = GetCannonByType(iMain);
+	ref rChase = GetCannonByType(iChase);
+	return (sti(rChase.Weight) - sti(rMain.Weight)) * DL_MG_ChaseQty(chr);
+}
+
+float DL_MG_CostDelta(aref chr)
+{
+	int iMain = sti(chr.Ship.Cannons.Type);
+	int iChase = DL_MG_BortType(chr, "fcannon");
+	if (iChase == iMain) return 0.0;
+	ref rMain = GetCannonByType(iMain);
+	ref rChase = GetCannonByType(iChase);
+	return (stf(rChase.Cost) - stf(rMain.Cost)) * makefloat(DL_MG_ChaseQty(chr));
+}
+
+// Cannon_FireCannon remembers the bort, the recharge request that follows uses that gun's reload.
+void DL_MG_NoteFire(aref chr, string sBort)
+{
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return;
+	chr.Tmp.DLMG.LastBort = sBort;
+	DL_MG_Trace(chr, "fire " + sBort + " type " + DL_MG_BortType(chr, sBort));
+}
+
+float DL_MG_ReloadTime(aref chr, float fMainTime)
+{
+	if (!CheckAttribute(chr, "Tmp.DLMG.LastBort"))
+	{
+		if (CheckAttribute(chr, "Ship.Cannons.DLChase")) DL_MG_Trace(chr, "recharge with no fire before it, main reload " + fMainTime);
+		return fMainTime;
+	}
+	string sBort = chr.Tmp.DLMG.LastBort;
+	DeleteAttribute(chr, "Tmp.DLMG.LastBort");
+	int iType = DL_MG_BortType(chr, sBort);
+	if (iType == sti(chr.Ship.Cannons.Type))
+	{
+		DL_MG_Trace(chr, "recharge " + sBort + " main reload " + fMainTime);
+		return fMainTime;
+	}
+	ref rGun = GetCannonByType(iType);
+	float fDLt = GetCannonReloadTime(rGun);
+	DL_MG_Trace(chr, "recharge " + sBort + " type " + iType + " reload " + fDLt + " (main " + fMainTime + ")");
+	return fDLt;
+}
+
+// Cannons screen: a cannon picked in the hold list, then + on bow or stern, makes it the chase gun type.
+// Both chase borts share one type, so the old chase guns go back to the hold first.
+bool DL_MG_ChangeCannonNum(ref chr, string sBort, int add, int iSel)
+{
+	bool bSwitch = false;
+	if (DL_MG_IsChase(sBort))
+	{
+		if (add > 0)
+		{
+			if (iSel >= 0)
+			{
+				if (iSel < CANNON_TYPES_QUANTITY)
+				{
+					if (iSel != DL_MG_BortType(chr, sBort))
+					{
+						if (sti(chr.Ship.Cannons.Type) != CANNON_TYPE_NONECANNON)
+						{
+							if (GetCannonCaliber(iSel) <= GetMaximumCaliber(chr)) bSwitch = true;
+						}
+					}
+				}
+			}
+		}
+	}
+	if (!bSwitch)
+	{
+		if (iSel >= 0)
+		{
+			if (iSel != DL_MG_BortType(chr, sBort))
+			{
+				if (DL_MG_IsChase(sBort)) trace("DL Mixed Guns: pick kept for " + sBort + ", selected type " + iSel + ", bort type " + DL_MG_BortType(chr, sBort) + ", max caliber " + GetMaximumCaliber(chr));
+			}
+		}
+		SetCannonsToBort(chr, sBort, GetBortCannonsQty(chr, sBort) + add);
+		return false;
+	}
+	SetCannonsToBort(chr, "fcannon", 0);
+	SetCannonsToBort(chr, "bcannon", 0);
+	chr.Ship.Cannons.DLChase = iSel;
+	DL_MG_Normalize(chr);
+	SetCannonsToBort(chr, sBort, add);
+	trace("DL Mixed Guns: " + chr.id + " chase guns now type " + DL_MG_BortType(chr, sBort) + ", main " + chr.Ship.Cannons.Type);
+	return true;
+}
+
+// After a "set all": chase borts are filled with the chase type from the hold.
+// No chase guns in the hold at all: back to one calibre with the counts the base game worked out.
+void DL_MG_FillChase(ref chr, int fb, int bb)
+{
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return;
+	DL_MG_Normalize(chr);
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return;
+	SetCannonsToBort(chr, "fcannon", GetBortCannonsMaxQty(chr, "fcannon"));
+	SetCannonsToBort(chr, "bcannon", GetBortCannonsMaxQty(chr, "bcannon"));
+	if (GetBortCannonsQty(chr, "fcannon") + GetBortCannonsQty(chr, "bcannon") > 0) return;
+	DeleteAttribute(chr, "Ship.Cannons.DLChase");
+	SetCannonsToBort(chr, "fcannon", fb);
+	SetCannonsToBort(chr, "bcannon", bb);
+}
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_mixedguns\common.ini, #1# takes the value.
+string DL_MG_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+string DL_MG_ChaseText(ref chr)
+{
+	if (GetBortCannonsMaxQty(chr, "fcannon") + GetBortCannonsMaxQty(chr, "bcannon") <= 0) return "";
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return "\n\n" + DL_MG_T("dl_mg_chase_hint", "");
+	int idx = GetCannonGoodsIdxByType(DL_MG_BortType(chr, "fcannon"));
+	if (idx < 0) return "";
+	return "\n\n" + DL_MG_T("dl_mg_chase_set", XI_ConvertString(Goods[idx].name));
+}
+
+// Cannons screen: after a > or < press, keep the picked cannon type selected in the hold list.
+// Its row moves or disappears when the counts change. Returns the row to use, or "" with nothing selected.
+string DL_MG_SyncRow(int iType)
+{
+	int iDLrowN = 0;
+	int i;
+	string sDLrow;
+	for (i = 1; i < 64; i++)
+	{
+		sDLrow = "tr" + i;
+		if (!CheckAttribute(&GameInterface, "CANNONS_TABLE." + sDLrow + ".index")) break;
+		if (sti(Goods[sti(GameInterface.CANNONS_TABLE.(sDLrow).index)].CannonIdx) == iType)
+		{
+			iDLrowN = i;
+			break;
+		}
+	}
+	GameInterface.CANNONS_TABLE.select = iDLrowN;
+	if (iDLrowN == 0) return "";
+	return "tr" + iDLrowN;
+}
+// DL Mixed Guns <--
+#endreplace
+#find
+	int idx = GetCannonGoodsIdxByType(sti(chr.Ship.Cannons.Type));
+#replacewith
+	int idx = GetCannonGoodsIdxByType(DL_MG_BortType(chr, sBort)); // DL Mixed Guns: chase borts use their own cannon goods
+#endreplace

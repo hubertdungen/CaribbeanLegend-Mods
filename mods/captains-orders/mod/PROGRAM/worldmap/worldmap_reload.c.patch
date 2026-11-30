@@ -1,0 +1,6 @@
+#find
+			if(CheckAttribute(&worldMap, encStringID) == 0) continue;
+#replacewith
+			if(CheckAttribute(&worldMap, encStringID) == 0) continue;
+			DL_CO_MeetAtSea(encStringID); // DungenLabs Captains' Orders: our captain is loaded as a friendly ship
+#endreplace

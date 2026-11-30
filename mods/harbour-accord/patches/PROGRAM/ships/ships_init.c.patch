@@ -1,0 +1,95 @@
+#find
+	for (i = 0; i < SHIP_TYPES_QUANTITY; i++)
+	{
+#replacewith
+	// Harbour Accord: emblem slots on small ships (Cross of Christ under the Portuguese flag)
+	makeref(refShip,ShipsTypes[SHIP_BARKAS]);
+	refShip.GeraldSails.rey_b1 = 1;
+	refShip.GeraldSails.rey_b1.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_TARTANE]);
+	refShip.GeraldSails.rey_b201 = 1;
+	refShip.GeraldSails.rey_b201.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_LIUTO]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_WAR_TARTANE]);
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_FELUCA]);
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_BILANCETTA]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_LUGGER]);
+	refShip.GeraldSails.rey_b201 = 1;
+	refShip.GeraldSails.rey_b201.vscale = 0.7;
+	refShip.GeraldSails.rey_b301 = 1;
+	refShip.GeraldSails.rey_b301.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_CAREERLUGGER]);
+	refShip.GeraldSails.rey_a2 = 1;
+	refShip.GeraldSails.rey_a2.vscale = 0.7;
+	refShip.GeraldSails.rey_a3 = 1;
+	refShip.GeraldSails.rey_a3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_SLOOP]);
+	refShip.GeraldSails.rey_a2 = 1;
+	refShip.GeraldSails.rey_a2.vscale = 0.7;
+	refShip.GeraldSails.rey_a21 = 1;
+	refShip.GeraldSails.rey_a21.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_SLOOP_W]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_CUTTER]);
+	refShip.GeraldSails.rey_b201 = 1;
+	refShip.GeraldSails.rey_b201.vscale = 0.7;
+	refShip.GeraldSails.rey_b202 = 1;
+	refShip.GeraldSails.rey_b202.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_SCHOONER]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_SCHOONER_W]);
+	refShip.GeraldSails.rey_a2 = 1;
+	refShip.GeraldSails.rey_a2.vscale = 0.7;
+	refShip.GeraldSails.rey_a3 = 1;
+	refShip.GeraldSails.rey_a3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_BARQUE]);
+	refShip.GeraldSails.rey_b21 = 1;
+	refShip.GeraldSails.rey_b21.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_BARQUE_W]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_FLEUT]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_CARAVEL]);
+	refShip.GeraldSails.rey_a2 = 1;
+	refShip.GeraldSails.rey_a2.vscale = 0.7;
+	refShip.GeraldSails.rey_a3 = 1;
+	refShip.GeraldSails.rey_a3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_CARAVEL_W]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_LUGGERQUEST]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+	refShip.GeraldSails.rey_b3 = 1;
+	refShip.GeraldSails.rey_b3.vscale = 0.7;
+	makeref(refShip,ShipsTypes[SHIP_VEINARD]);
+	refShip.GeraldSails.rey_b2 = 1;
+	refShip.GeraldSails.rey_b2.vscale = 0.7;
+
+	for (i = 0; i < SHIP_TYPES_QUANTITY; i++) // DL
+	{
+#endreplace

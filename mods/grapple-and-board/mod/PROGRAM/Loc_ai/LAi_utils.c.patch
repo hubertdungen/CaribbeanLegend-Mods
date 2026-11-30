@@ -1,0 +1,12 @@
+#find
+void LAi_CheckKillCharacter(aref chr)
+#replacewith
+void LAi_CheckKillCharacter(aref chr)
+{
+	// DungenLabs Boarding Waves: a lethal hit on the player in a boarding fight may only knock him out.
+	if (DL_KO_OnLethal(chr)) return;
+	DL_KO_Base_CheckKillCharacter(chr);
+}
+
+void DL_KO_Base_CheckKillCharacter(aref chr)
+#endreplace

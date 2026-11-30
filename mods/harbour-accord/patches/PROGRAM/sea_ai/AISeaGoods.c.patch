@@ -1,0 +1,7 @@
+#find
+	if(iMaxGoodAllow == 0)
+#replacewith
+	// Harbour Accord: tell the player why a floating crate was left behind (hold full).
+	if (iMaxGoodAllow < 0) iMaxGoodAllow = 0;
+	if (iMaxGoodAllow == 0 && iCharacterIndex != nMainCharacterIndex)
+#endreplace

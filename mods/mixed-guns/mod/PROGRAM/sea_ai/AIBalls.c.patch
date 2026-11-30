@@ -1,0 +1,88 @@
+#find
+int ballNumber;
+#replacewith
+int ballNumber;
+
+// DL Mixed Guns -->
+// Bow and stern chase guns can carry their own calibre (Ship.Cannons.DLChase).
+// Each ball keeps its cannon type, so damage, speed, range, size and sound follow the gun that fired it.
+
+// Cannon type used for damage when a ball hits: the type carried by the ball, only for ships with mixed guns.
+int DL_MG_HitType(aref chr)
+{
+	int iMain = sti(chr.Ship.Cannons.Type);
+	if (!CheckAttribute(chr, "Ship.Cannons.DLChase")) return iMain;
+	if (!CheckAttribute(&AIBalls, "CurrentBallCannonType")) return iMain;
+	int iDLt = sti(AIBalls.CurrentBallCannonType);
+	if (iDLt < 0) return iMain;
+	if (iDLt >= CANNON_TYPES_QUANTITY) return iMain;
+	return iDLt;
+}
+
+// Muzzle speed of this gun type relative to the main battery the engine aimed with.
+float DL_MG_V0K(aref chr, int iType)
+{
+	int iMain = sti(chr.Ship.Cannons.Type);
+	if (iType == iMain) return 1.0;
+	if (iMain == CANNON_TYPE_NONECANNON) return 1.0;
+	ref rMain = GetCannonByType(iMain);
+	ref rGun = GetCannonByType(iType);
+	if (stf(rMain.SpeedV0) <= 0.0) return 1.0;
+	return stf(rGun.SpeedV0) / stf(rMain.SpeedV0);
+}
+
+// The engine aims with the main battery speed. Keep the same range for a gun with speed ratio k:
+// sin(2a') = sin(2a) / k^2, solved by bisection inside the gun elevation limit.
+// Out of reach: the gun fires at its highest elevation and the ball falls short.
+float DL_MG_Ang(float fAng, float fDLk, ref rGun)
+{
+	if (fDLk == 1.0) return fAng;
+	float fMax = 0.6;
+	if (CheckAttribute(rGun, "FireAngMax")) fMax = stf(rGun.FireAngMax);
+	if (fMax > 0.75) fMax = 0.75;
+	if (fMax < 0.1) fMax = 0.1;
+	float fDLs = sin(2.0 * fAng) / (fDLk * fDLk);
+	if (fDLs >= sin(2.0 * fMax)) return fMax;
+	if (fDLs <= sin(0.0 - 2.0 * fMax)) return 0.0 - fMax;
+	float fDLlo = 0.0 - fMax;
+	float fDLhi = fMax;
+	float fDLmid = 0.0;
+	int iDL;
+	for (iDL = 0; iDL < 20; iDL++)
+	{
+		fDLmid = (fDLlo + fDLhi) * 0.5;
+		if (sin(2.0 * fDLmid) < fDLs)
+		{
+			fDLlo = fDLmid;
+		}
+		else
+		{
+			fDLhi = fDLmid;
+		}
+	}
+	return (fDLlo + fDLhi) * 0.5;
+}
+// DL Mixed Guns <--
+#endreplace
+#find
+	int iCannonType = sti(aCharacter.Ship.Cannons.Type);
+#replacewith
+	int iCannonType = DL_MG_BortType(aCharacter, bort); // DL Mixed Guns: chase guns may have their own calibre
+	float fDLMGk = DL_MG_V0K(aCharacter, iCannonType);
+	if (fDLMGk != 1.0) DL_MG_Trace(aCharacter, "ball " + bort + " type " + iCannonType + " speed x" + fDLMGk);
+#endreplace
+#find
+	AIBalls.MaxFireDistance   = fMaxFireDistance;
+#replacewith
+	AIBalls.MaxFireDistance   = fMaxFireDistance * fDLMGk * fDLMGk; // DL Mixed Guns: range grows with the square of the speed
+#endreplace
+#find
+	AIBalls.SpdV0 = fSpeedV0 + fAccuracy * (10.0 * fTempDispersionY) * (frnd() - 0.5);
+#replacewith
+	AIBalls.SpdV0 = fSpeedV0 * fDLMGk + fAccuracy * (10.0 * fTempDispersionY) * (frnd() - 0.5); // DL Mixed Guns
+#endreplace
+#find
+	AIBalls.Ang = fHeightAng + fAccuracy * (fTempDispersionX) * (frnd() - 0.5);
+#replacewith
+	AIBalls.Ang = DL_MG_Ang(fHeightAng, fDLMGk, rCannon) + fAccuracy * (fTempDispersionX) * (frnd() - 0.5); // DL Mixed Guns
+#endreplace

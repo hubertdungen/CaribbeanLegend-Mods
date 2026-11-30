@@ -1,0 +1,9 @@
+#find
+PDM_Cursed_Idol {Cursed Idol}
+#replacewith
+PDM_Cursed_Idol {Cursed Idol}
+DL_CaptainsOrders {Captains' Orders}
+DL_CaptainsOrders.1 {@<sText>}
+DL_CO_Cap {Captain @<sName>}
+DL_CO_Cap.1 {@<sText>}
+#endreplace

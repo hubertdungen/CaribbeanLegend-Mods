@@ -1,0 +1,67 @@
+#find
+void SeaLogin(ref Login)
+#replacewith
+// DungenLabs: storms keep moving and ageing while the player is ashore.
+// Direct Sail advances them one hour per hour spent at sea only, so a storm
+// waited out in port was still sitting at the harbour mouth afterwards.
+void DL_StormStamp()
+{
+	SaveCurrentQuestDateParam("DLStormClock");
+}
+
+void DL_StormCatchUp()
+{
+	if (!CheckAttribute(pchar, "DLStormClock.control_year")) return;
+	int hours = GetQuestPastTimeParam("DLStormClock");
+	DeleteAttribute(pchar, "DLStormClock");
+	if (hours <= 0) return;
+	float h = makefloat(hours);
+	aref encs;
+	aref storm;
+	makearef(encs, worldMap.encounters);
+	int num = GetAttributesNum(encs);
+	for (int i = num - 1; i >= 0; i--)
+	{
+		storm = GetAttributeN(encs, i);
+		if (!CheckAttribute(storm, "type")) continue;
+		if (storm.type != "Storm") continue;
+		if (CheckAttribute(storm, "needDelete")) continue;
+		if (!CheckAttribute(storm, "px") || !CheckAttribute(storm, "pz")) continue;
+		if (!CheckAttribute(storm, "dx") || !CheckAttribute(storm, "dz")) continue;
+		if (!CheckAttribute(storm, "speed") || !CheckAttribute(storm, "livetime")) continue;
+		string sid = GetAttributeName(storm);
+		storm.px = stf(storm.px) + stf(storm.dx) * stf(storm.speed) * h;
+		storm.pz = stf(storm.pz) + stf(storm.dz) * stf(storm.speed) * h;
+		storm.livetime = stf(storm.livetime) - h;
+		if (stf(storm.livetime) <= 0.0)
+		{
+			trace("DL STORM PASSED ASHORE: id=" + sid + " hours=" + hours);
+			DeleteAttribute(&worldMap, "encounters." + sid);
+		}
+		else
+		{
+			trace("DL STORM ADVANCED: id=" + sid + " hours=" + hours);
+		}
+	}
+}
+
+void  SeaLogin(ref Login)
+#endreplace
+#find
+	int iRDTSC = RDTSC_B();
+#replacewith
+	int iRDTSC = RDTSC_B();
+	DL_StormCatchUp();
+#endreplace
+#find
+		Reload(arIslandReload, sIslandLocator, sIslandID);
+#replacewith
+		Reload(arIslandReload, sIslandLocator, sIslandID);
+		DL_StormStamp();
+#endreplace
+#find
+	DelEventHandler("FaderEvent_StartFade", "Land_MapStartFade");
+#replacewith
+	DelEventHandler("FaderEvent_StartFade", "Land_MapStartFade");
+	DL_StormCatchUp();
+#endreplace

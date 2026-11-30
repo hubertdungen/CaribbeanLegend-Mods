@@ -1,0 +1,228 @@
+#find
+bool LAi_group_AttackGroup(string attack, string hit)
+#replacewith
+// DungenLabs Town Watch: a guard paid to look away. For two hours, in that
+// town only, the first person you attack is your own affair. Anyone else and
+// the watch reacts as usual.
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_townwatch\common.ini, #1# takes the value.
+string DL_TW_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+int DL_NowHours()
+{
+	return ((GetDataYear() * 12 + GetDataMonth()) * 31 + GetDataDay()) * 24 + makeint(GetHour());
+}
+
+int DL_BribePrice()
+{
+	return 250;
+}
+
+bool DL_BribeActive()
+{
+	if (!CheckAttribute(pchar, "DLBribe.until")) return false;
+	if (DL_NowHours() > sti(pchar.DLBribe.until))
+	{
+		DeleteAttribute(pchar, "DLBribe");
+		return false;
+	}
+	if (CheckAttribute(loadedLocation, "fastreload"))
+	{
+		if (loadedLocation.fastreload != pchar.DLBribe.city) return false;
+	}
+	return true;
+}
+
+// The man the watch was paid to ignore leaves no crime behind.
+void LAi_SetResultOfDeath(ref attack, ref enemy, bool isSetBalde)
+{
+	if (CheckAttribute(enemy, "chr_ai.group"))
+	{
+		if (enemy.chr_ai.group == "DL_BRIBED")
+		{
+			trace("DL BRIBE: no crime for " + enemy.id);
+			return;
+		}
+	}
+	DL_SetResultOfDeath_Base(attack, enemy, isSetBalde);
+}
+
+void DL_BribeShield(aref attack, aref hit)
+{
+	// Works both ways: you strike the man, or he (or a quest) strikes you first.
+	int oi = -1;
+	bool playerSide = false;
+	if (IsMainCharacter(attack)) playerSide = true;
+	if (attack.chr_ai.group == LAI_GROUP_PLAYER) playerSide = true;
+	if (playerSide) oi = sti(hit.index);
+	else
+	{
+		if (IsMainCharacter(hit)) oi = sti(attack.index);
+		if (hit.chr_ai.group == LAI_GROUP_PLAYER) oi = sti(attack.index);
+	}
+	if (oi < 0) return;
+	if (!CheckAttribute(pchar, "DLBribe.until")) return;
+	if (!DL_BribeActive())
+	{
+		trace("DL BRIBE: not active here (now " + DL_NowHours() + ")");
+		return;
+	}
+	ref other = &Characters[oi];
+	if (other.chr_ai.group == "DL_BRIBED") return;
+	if (other.chr_ai.group == LAI_GROUP_PLAYER) return;
+	if (other.chr_ai.group == LAI_GROUP_PLAYER_OWN) return;
+	if (IsOfficer(other) || isCompanion(other)) return;
+	trace("DL BRIBE: fight with " + other.id + " group=" + other.chr_ai.group);
+	if (CheckAttribute(other, "chr_ai.type"))
+	{
+		if (other.chr_ai.type == LAI_TYPE_GUARDIAN || other.chr_ai.type == LAI_TYPE_PATROL) return;
+	}
+	if (CheckAttribute(pchar, "DLBribe.target"))
+	{
+		if (pchar.DLBribe.target != other.id) return;
+	}
+	pchar.DLBribe.target = other.id;
+	LAi_group_MoveCharacter(other, "DL_BRIBED");
+	LAi_group_SetRelation("DL_BRIBED", LAI_GROUP_PLAYER, LAI_GROUP_ENEMY);
+	trace("DL BRIBE: the watch looks away from " + other.id);
+}
+
+// DungenLabs Town Watch: in a lawful town the guard turns on whoever starts
+// a fight, whether the victim is the player, his officers or any NPC.
+// Not when the attacker serves the town's nation, when the victim is an
+// enemy of that nation (or the player is wanted by it), or in pirate towns.
+void DL_TownWatch(aref attack, aref hit)
+{
+	if (IsMainCharacter(attack)) return;
+	if (!CheckAttribute(attack, "chr_ai.group")) return;
+	if (!CheckAttribute(hit, "chr_ai.group")) return;
+	if (CheckAttribute(attack, "DLTownWatch")) return;
+	int nat = GetCurrentLocationNation();
+	if (nat < 0) return;
+	if (nat == PIRATE) return;
+	string guards = GetNationNameByType(nat) + "_CITIZENS";
+	string grp = attack.chr_ai.group;
+	if (grp == guards) return;
+	if (grp == LAI_GROUP_PLAYER) return;
+	if (grp == "DL_BRIBED") return;
+	if (CheckAttribute(attack, "nation"))
+	{
+		if (sti(attack.nation) == nat) return;
+	}
+	if (IsMainCharacter(hit) || hit.chr_ai.group == LAI_GROUP_PLAYER)
+	{
+		if (GetNationRelation2MainCharacter(nat) == RELATION_ENEMY) return;
+		string hk = NationShortName(nat) + "hunter";
+		if (CheckAttribute(pchar, "reputation." + hk))
+		{
+			if (sti(pchar.reputation.(hk)) >= 10) return;
+		}
+	}
+	else
+	{
+		if (CheckAttribute(hit, "nation"))
+		{
+			if (GetNationRelation(sti(hit.nation), nat) == RELATION_ENEMY) return;
+		}
+	}
+	attack.DLTownWatch = true;
+	// Only mark them as enemies: soldiers engage on their own and civilians flee.
+	// Forcing the whole group to fight pulls every civilian into a crowd.
+	LAi_group_SetRelation(guards, grp, LAI_GROUP_ENEMY);
+	Log_Info(DL_TW_T("dl_tw_watch", ""));
+	trace("DL TOWN WATCH: guards=" + guards + " attackers=" + grp);
+}
+
+// A bystander next to the swordsman and in front of him may catch the blow.
+void DL_StrayBlow(aref attack, aref enemy, string attackType)
+{
+	if (IsMainCharacter(attack)) return;
+	// Your own people (officers, shore party) never hit bystanders by accident.
+	if (attack.chr_ai.group == LAI_GROUP_PLAYER) return;
+	if (LAi_IsBoardingProcess()) return; // boardings are not town streets
+	if (rand(99) >= 35) return;
+	float ax, ay, az, ex, ey, ez;
+	GetCharacterPos(attack, &ax, &ay, &az);
+	GetCharacterPos(enemy, &ex, &ey, &ez);
+	float dl = GetDistance2D(ax, az, ex, ez);
+	if (dl < 0.01) return;
+	float dx = (ex - ax) / dl;
+	float dz = (ez - az) / dl;
+	int num = FindNearCharacters(attack, 1.8, -1.0, -1.0, 0.001, false, true);
+	for (int j = 0; j < num; j++)
+	{
+		if (!CheckAttribute(&chrFindNearCharacters[j], "index")) continue;
+		int idx = sti(chrFindNearCharacters[j].index);
+		if (idx < 0) continue;
+		if (idx == sti(attack.index) || idx == sti(enemy.index)) continue;
+		if (!CheckAttribute(&Characters[idx], "chr_ai.group")) continue;
+		if (Characters[idx].chr_ai.group == attack.chr_ai.group) continue;
+		if (Characters[idx].chr_ai.group == LAI_GROUP_PLAYER) continue;
+		if (LAi_IsDead(&Characters[idx])) continue;
+		float bx, by, bz;
+		GetCharacterPos(&Characters[idx], &bx, &by, &bz);
+		float vl = GetDistance2D(ax, az, bx, bz);
+		if (vl < 0.01) continue;
+		if (((bx - ax) * dx + (bz - az) * dz) / vl < 0.5) continue;
+		LAi_group_Attack(attack, &Characters[idx]);
+		LAi_ApplyCharacterAttackDamage(attack, &Characters[idx], attackType, false);
+		trace("DL STRAY BLOW: " + attack.id + " -> " + Characters[idx].id);
+		return;
+	}
+}
+
+// The first bystander standing in the line of fire may take the bullet
+// instead of the target. Returns his index, or -1.
+int DL_StrayShot(aref attack, aref enemy)
+{
+	if (IsMainCharacter(attack)) return -1;
+	// Your own people (officers, shore party) never hit bystanders by accident.
+	if (attack.chr_ai.group == LAI_GROUP_PLAYER) return -1;
+	if (LAi_IsBoardingProcess()) return -1; // boardings are not town streets
+	float ax, ay, az, ex, ey, ez;
+	GetCharacterPos(attack, &ax, &ay, &az);
+	GetCharacterPos(enemy, &ex, &ey, &ez);
+	float dl = GetDistance2D(ax, az, ex, ez);
+	if (dl < 1.5) return -1;
+	float dx = (ex - ax) / dl;
+	float dz = (ez - az) / dl;
+	int num = FindNearCharacters(attack, dl, -1.0, -1.0, 0.001, false, true);
+	for (int j = 0; j < num; j++)
+	{
+		if (!CheckAttribute(&chrFindNearCharacters[j], "index")) continue;
+		int idx = sti(chrFindNearCharacters[j].index);
+		if (idx < 0) continue;
+		if (idx == sti(attack.index) || idx == sti(enemy.index)) continue;
+		if (!CheckAttribute(&Characters[idx], "chr_ai.group")) continue;
+		if (Characters[idx].chr_ai.group == attack.chr_ai.group) continue;
+		if (Characters[idx].chr_ai.group == LAI_GROUP_PLAYER) continue;
+		if (LAi_IsDead(&Characters[idx])) continue;
+		float bx, by, bz;
+		GetCharacterPos(&Characters[idx], &bx, &by, &bz);
+		float t = (bx - ax) * dx + (bz - az) * dz;
+		if (t < 0.5 || t > dl - 0.4) continue;
+		float perp = (bx - ax) * dz - (bz - az) * dx;
+		if (perp * perp > 0.36) continue;
+		if (rand(99) >= 50) return -1;
+		trace("DL STRAY SHOT: " + attack.id + " -> " + Characters[idx].id);
+		return idx;
+	}
+	return -1;
+}
+
+bool  LAi_group_AttackGroup(string attack, string hit)
+#endreplace
+#find
+	SendMessage(&LAi_grp_relations, "siif", "AddTarget", hit, attack, 10.0 + rand(10));
+#replacewith
+	SendMessage(&LAi_grp_relations, "siif", "AddTarget", hit, attack, 10.0 + rand(10));
+	DL_TownWatch(attack, hit);
+#endreplace
+#find
+	SendMessage(&LAi_grp_relations, "sss", "Attack", attack.chr_ai.group, hit.chr_ai.group);
+#replacewith
+	DL_BribeShield(attack, hit);
+	SendMessage(&LAi_grp_relations,  "sss", "Attack", attack.chr_ai.group, hit.chr_ai.group);
+#endreplace

@@ -1,0 +1,6 @@
+#find
+	SetMapQuestMarks();
+#replacewith
+	SetMapQuestMarks();
+	DL_CO_MapOpen(); // DungenLabs Captains' Orders: captains away are put where the calendar says
+#endreplace

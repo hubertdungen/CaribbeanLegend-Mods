@@ -1,0 +1,25 @@
+#find
+		else if (CheckAttribute(&ShipsTypes[i], "nation." + sNation) && sti(ShipsTypes[i].nation.(sNation)))
+#replacewith
+		else if (HA_CSPStock(i, sNation))
+#endreplace
+#find
+			case "Spain": sTemp = GetConvertStr("Variable_shipyard1_20", "Interface.txt"); break;
+#replacewith
+			case "Spain": sTemp = GetConvertStr("Variable_shipyard1_20", "Interface.txt"); break;
+			case "Portugal": sTemp = " (Portuguese patent required)"; break;
+#endreplace
+#find
+	if (refNPCShipyard.id != "Pirates_shipyarder" && sti(RealShips[iShip].Class) == 1 && !CheckCharacterItem(Pchar, "patent_" + NationShortName(sti(refNPCShipyard.nation))) && sText == GetConvertStr("Variable_shipyard1_24", "Interface.txt"))
+	{SetSelectable("BUTTON_BUY", false); sText = GetConvertStr("Variable_shipyard1_25", "Interface.txt");}
+#replacewith
+	if (refNPCShipyard.id != "Pirates_shipyarder" && sti(RealShips[iShip].Class) == 1 && !CheckCharacterItem(Pchar, "patent_" + NationShortName(sti(refNPCShipyard.nation))) && sText == GetConvertStr("Variable_shipyard1_24", "Interface.txt"))
+	{SetSelectable("BUTTON_BUY", false); sText = GetConvertStr("Variable_shipyard1_25", "Interface.txt");}
+	// Harbour Accord: CSP builds the rank requirement as a Russian literal ("c 8 ...").
+	// Keep the number and show it in English.
+	if (findSubStr(sText, "c ", 0) == 0)
+	{
+		int iHARankEnd = findSubStr(sText, " ", 2);
+		if (iHARankEnd > 2) sText = "From rank " + strcut(sText, 2, iHARankEnd - 1);
+	}
+#endreplace

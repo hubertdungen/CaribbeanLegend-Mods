@@ -1,0 +1,8 @@
+#find
+		if (sti(rChar.loyality) <= 0 || and(sti(rChar.Ship.Crew.Morale) <= MORALE_MIN, GetCrewQuantity(rChar) > 0))
+#replacewith
+		// Harbour Accord: captains made by some mods (CSP shipyard orders) have no loyalty yet.
+		// Without it the game reads 0 and the companion deserts on the next daily check.
+		if (!CheckAttribute(rChar, "loyality")) rChar.loyality = MAX_LOYALITY / 2;
+		if  (sti(rChar.loyality) <= 0 || and(sti(rChar.Ship.Crew.Morale) <= MORALE_MIN, GetCrewQuantity(rChar) > 0))
+#endreplace

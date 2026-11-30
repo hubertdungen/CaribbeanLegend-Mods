@@ -1,0 +1,134 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_CO_T("dl_co_382", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_CO_T("dl_co_383", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_CO_T("dl_co_072", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l3 = "Orders for ships my captains board.";
+			link.l3.go = "DL_BoardOrders";
+			if (DL_BW_LootMenuOk())
+			{
+				link.l4 = "Loot from the decks we take.";
+				link.l4.go = "DL_Loot";
+			}
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+		case "DL_BoardOrders":
+			dialog.text = DL_BW_BoardOrdersText() + " What are my orders?";
+			link.l1 = "Sink every ship you take.";
+			link.l1.go = "DL_BoardOrders_1";
+			link.l2 = "Leave her adrift, prisoners aboard, for me to board.";
+			link.l2.go = "DL_BoardOrders_2";
+			link.l3 = "Keep her as a prize if the squadron has room.";
+			link.l3.go = "DL_BoardOrders_4";
+			link.l4 = "Grapple her and hold her. Wait for me to board.";
+			link.l4.go = "DL_BoardOrders_3";
+			link.l5 = "Never mind.";
+			link.l5.go = "DL_Affairs";
+		break;
+
+		case "DL_BoardOrders_1":
+			DL_BW_SetBoardOrders(1);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_2":
+			DL_BW_SetBoardOrders(2);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot":
+			dialog.text = DL_BW_LootText() + " How should the men handle it?";
+			if (DL_BW_LootMode() != 0)
+			{
+				link.l1 = "Leave the loot alone.";
+				link.l1.go = "DL_Loot_0";
+			}
+			if (DL_BW_LootMode() != 1)
+			{
+				link.l2 = "Just tell me when there is loot.";
+				link.l2.go = "DL_Loot_1";
+			}
+			if (DL_BW_LootMode() != 2)
+			{
+				link.l3 = "Pile it in a chest on the spot.";
+				link.l3.go = "DL_Loot_2";
+			}
+			if (DL_BW_LootMode() != 3)
+			{
+				link.l4 = "Carry it straight to our hold.";
+				link.l4.go = "DL_Loot_3";
+			}
+			link.l5 = "Never mind.";
+			link.l5.go = "DL_Affairs";
+		break;
+
+		case "DL_Loot_0":
+			DL_BW_SetLootMode(0);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_1":
+			DL_BW_SetLootMode(1);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_2":
+			DL_BW_SetLootMode(2);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_3":
+			DL_BW_SetLootMode(3);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_4":
+			DL_BW_SetBoardOrders(4);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_3":
+			DL_BW_SetBoardOrders(3);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+#endreplace

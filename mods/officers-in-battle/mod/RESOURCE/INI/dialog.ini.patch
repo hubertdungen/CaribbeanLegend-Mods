@@ -1,0 +1,6 @@
+#find
+maxlinkslines	= 5
+#replacewith
+maxlinkslines	= 8
+; DL: room for the shared My own arrangements menu
+#endreplace

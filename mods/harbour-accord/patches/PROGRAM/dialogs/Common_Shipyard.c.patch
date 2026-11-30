@@ -1,0 +1,123 @@
+#find
+string findShipyardCity(ref NPChar)
+{
+	int n, nation;
+	int storeArray[MAX_COLONIES];
+	int howStore = 0;
+
+	for (n = 0; n < MAX_COLONIES; n++)
+	{
+		nation = GetNationRelation(sti(npchar.nation), sti(colonies[n].nation));
+		if (sti(colonies[n].nation) != PIRATE && colonies[n].id != "Panama" && colonies[n].nation != "none" && GetIslandNameByCity(npchar.city) != colonies[n].islandLable) //не на свой остров
+		{
+			if (GetCharacterIndex(colonies[n].id + "_shipyarder") != -1)
+			{
+				storeArray[howStore] = n;
+				howStore++;
+			}
+		}
+	}
+	if (howStore == 0) return "none";
+	nation = storeArray[rand(howStore - 1)];
+	return colonies[nation].id;
+}
+
+void ShipyardRestrictDialog(aref arLink, ref rChar)
+{
+	int iNode = 136;
+	if (Dialog.CurrentNode == "Cannons")
+		iNode = 80;
+
+	dialog.text = NPCharRepPhrase(rChar,
+			pcharrepphrase(
+					StringFromKey("Common_Shipyard_78"),
+					StringFromKey("Common_Shipyard_79")),
+			pcharrepphrase(
+					StringFromKey("Common_Shipyard_" + iNode, GetFullName(pchar)),
+					StringFromKey("Common_Shipyard_" + (iNode + 1))));
+	arLink.l1 = NPCharRepPhrase(rChar,
+			pcharrepphrase(
+					StringFromKey("Common_Shipyard_82", RandSwear()),
+					StringFromKey("Common_Shipyard_83", pchar, GetFullName(rChar))),
+			pcharrepphrase(
+					StringFromKey("Common_Shipyard_84"),
+					StringFromKey("Common_Shipyard_85")));
+	arLink.l1.go = "exit";
+}
+
+void ShipyardsMapQuestEnd(ref rChar, string sQuestNote)
+{
+	AddQuestRecord("ShipyardsMap", sQuestNote);
+	AddQuestUserData("ShipyardsMap", "sSex", GetSexPhrase("", "а"));
+	AddQuestUserData("ShipyardsMap", "sCity", XI_ConvertString("Colony" + rChar.city + "Gen"));
+	CloseQuestHeader("ShipyardsMap");
+	DeleteAttribute(pchar, "questTemp.different.ShipyardsMap");
+	SaveEventStartTime("questShipyardsMap");
+}
+#replacewith
+// DL Harbour Accord: the squadron ship chosen for a CSP refit, falls back to the flagship
+int DL_CSPUpIdx()
+{
+	if (!CheckAttribute(pchar, "DL_CSPUp")) return sti(pchar.index);
+	int dlc = sti(pchar.DL_CSPUp);
+	int dli;
+	for (dli = 1; dli < COMPANION_MAX; dli++)
+	{
+		if (GetCompanionIndex(pchar, dli) == dlc) return dlc;
+	}
+	return sti(pchar.index);
+}
+#endreplace
+#find
+		LAi_SetCurHP(sld, 0.0);
+		Dialog.CurrentNode = "exit";
+	}
+#replacewith
+		LAi_SetCurHP(sld, 0.0);
+		Dialog.CurrentNode = "exit";
+	}
+	// DL Harbour Accord: refit any ship of the squadron, the node name carries the captain's index
+	if (findsubstr(Dialog.CurrentNode, "DL_CSPShip_", 0) == 0)
+	{
+		pchar.DL_CSPUp = strcut(Dialog.CurrentNode, 11, strlen(Dialog.CurrentNode) - 1);
+		Dialog.CurrentNode = "CSP_ShipUpgrades";
+	}
+#endreplace
+#find
+		case "CSP_ShipUpgrades":
+			if (!CheckShip(Pchar))
+			{
+				dialog.text = "You need a ship before I can arrange an upgrade.";
+				link.l1 = "Understood.";
+				link.l1.go = "CSP_ShipyardServices";
+				break;
+			}
+			shTo = &RealShips[sti(Pchar.Ship.Type)];
+#replacewith
+		case "CSP_ShipUpgrades":
+			if (!CheckShip(Pchar))
+			{
+				dialog.text = "You need a ship before I can arrange an upgrade.";
+				link.l1 = "Understood.";
+				link.l1.go = "CSP_ShipyardServices";
+				break;
+			}
+			sld = GetCharacter(DL_CSPUpIdx()); // DL Harbour Accord: the ship chosen at the shipwright
+			shTo = &RealShips[sti(sld.Ship.Type)];
+#endreplace
+#find
+		case "CSP_ShipUpgradesDeliver":
+			shTo = &RealShips[sti(Pchar.Ship.Type)];
+#replacewith
+		case "CSP_ShipUpgradesDeliver":
+			sld = GetCharacter(DL_CSPUpIdx()); // DL Harbour Accord: the ship chosen at the shipwright
+			shTo = &RealShips[sti(sld.Ship.Type)];
+#endreplace
+#find
+		case "CSP_ShipUpgradesComplete":
+			shTo = &RealShips[sti(Pchar.Ship.Type)];
+#replacewith
+		case "CSP_ShipUpgradesComplete":
+			sld = GetCharacter(DL_CSPUpIdx()); // DL Harbour Accord: the ship chosen at the shipwright
+			shTo = &RealShips[sti(sld.Ship.Type)];
+#endreplace

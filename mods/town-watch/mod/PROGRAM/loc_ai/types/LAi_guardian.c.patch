@@ -1,0 +1,7 @@
+#find
+	if (dialogRun) return;
+#replacewith
+	if (dialogRun) return;
+	// DungenLabs Town Watch: a bribed watch does not stop you for a drawn blade.
+	if (DL_BribeActive()) return;
+#endreplace

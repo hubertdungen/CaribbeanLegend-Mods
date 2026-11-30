@@ -1,0 +1,196 @@
+#find
+void ProcessDialogEvent()
+#replacewith
+// DungenLabs Flag Merchant: smugglers sell whatever foreign colours they have on hand.
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_flagmerchant\common.ini, #1# and #2# take the values.
+string DL_FMS_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+string DL_FMS_T2(string sKey, string sA, string sB)
+{
+	return StrReplaceAll(StrReplaceAll(XI_ConvertString(sKey), "#1#", sA), "#2#", sB);
+}
+
+int DL_SmugFlagPrice()
+{
+	return 300;
+}
+
+string DL_SmugFlagPerk(int nat)
+{
+	return "Flag" + NationShortName(nat);
+}
+
+// Each smuggler has a few sets of colours on hand, restocked about once a week.
+void DL_SmugRestock(ref npc)
+{
+	int key = GetDataYear() * 100 + GetDataMonth() * 4 + GetDataDay() / 8;
+	if (CheckAttribute(npc, "DLFlagStock.key"))
+	{
+		if (sti(npc.DLFlagStock.key) == key) return;
+	}
+	npc.DLFlagStock.key = key;
+	int chance;
+	string slot;
+	for (int i = 0; i < MAX_NATIONS; i++)
+	{
+		chance = 35;
+		if (i == PIRATE) chance = 70;
+		slot = "n" + i;
+		npc.DLFlagStock.(slot) = 0;
+		if (rand(99) < chance) npc.DLFlagStock.(slot) = 1;
+	}
+}
+
+bool DL_SmugHasFlag(ref npc, int nat)
+{
+	if (CheckAttribute(pchar, "perks.list." + DL_SmugFlagPerk(nat))) return false;
+	DL_SmugRestock(npc);
+	string slot = "n" + nat;
+	if (!CheckAttribute(npc, "DLFlagStock." + slot)) return false;
+	return sti(npc.DLFlagStock.(slot)) == 1;
+}
+
+int DL_SmugMissingFlags(ref npc)
+{
+	int n = 0;
+	for (int i = 0; i < MAX_NATIONS; i++)
+	{
+		if (DL_SmugHasFlag(npc, i)) n = n + 1;
+	}
+	return n;
+}
+
+bool DL_SmugBuyFlag(int nat)
+{
+	if (sti(pchar.money) < DL_SmugFlagPrice()) return false;
+	AddMoneyToCharacter(pchar, 0 - DL_SmugFlagPrice());
+	SetCharacterPerk(pchar, DL_SmugFlagPerk(nat));
+	return true;
+}
+
+void  ProcessDialogEvent()
+#endreplace
+#find
+			Link.l2.go = "Travel";
+#replacewith
+			Link.l2.go = "Travel";
+			if (DL_SmugMissingFlags(NPChar) > 0)
+			{
+				link.l19 = DL_FMS_T("dl_fm_smugopt", "" + DL_SmugFlagPrice());
+				link.l19.go = "DL_SmugFlags";
+			}
+#endreplace
+#find
+		case "Exit":
+#replacewith
+		case "DL_SmugFlags":
+			dialog.text = DL_FMS_T("dl_fm_smugtalk", "" + DL_SmugFlagPrice());
+			if (MAX_NATIONS > 0)
+			{
+				if (DL_SmugHasFlag(NPChar, 0))
+				{
+					link.l1 = XI_ConvertString(GetNationNameByType(0)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l1.go = "DL_SmugFlag_0";
+				}
+			}
+			if (MAX_NATIONS > 1)
+			{
+				if (DL_SmugHasFlag(NPChar, 1))
+				{
+					link.l2 = XI_ConvertString(GetNationNameByType(1)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l2.go = "DL_SmugFlag_1";
+				}
+			}
+			if (MAX_NATIONS > 2)
+			{
+				if (DL_SmugHasFlag(NPChar, 2))
+				{
+					link.l3 = XI_ConvertString(GetNationNameByType(2)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l3.go = "DL_SmugFlag_2";
+				}
+			}
+			if (MAX_NATIONS > 3)
+			{
+				if (DL_SmugHasFlag(NPChar, 3))
+				{
+					link.l4 = XI_ConvertString(GetNationNameByType(3)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l4.go = "DL_SmugFlag_3";
+				}
+			}
+			if (MAX_NATIONS > 4)
+			{
+				if (DL_SmugHasFlag(NPChar, 4))
+				{
+					link.l5 = XI_ConvertString(GetNationNameByType(4)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l5.go = "DL_SmugFlag_4";
+				}
+			}
+			if (MAX_NATIONS > 5)
+			{
+				if (DL_SmugHasFlag(NPChar, 5))
+				{
+					link.l6 = XI_ConvertString(GetNationNameByType(5)) + " " + DL_FMS_T("dl_fm_smugprice", "" + DL_SmugFlagPrice());
+					link.l6.go = "DL_SmugFlag_5";
+				}
+			}
+			link.l9 = DL_FMS_T("dl_fm_never", "");
+			link.l9.go = "First time";
+		break;
+
+		case "DL_SmugFlag_0":
+			if (DL_SmugBuyFlag(0)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case "DL_SmugFlag_1":
+			if (DL_SmugBuyFlag(1)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case "DL_SmugFlag_2":
+			if (DL_SmugBuyFlag(2)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case "DL_SmugFlag_3":
+			if (DL_SmugBuyFlag(3)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case "DL_SmugFlag_4":
+			if (DL_SmugBuyFlag(4)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case "DL_SmugFlag_5":
+			if (DL_SmugBuyFlag(5)) dialog.text = DL_FMS_T("dl_fm_smugdone", "");
+			else dialog.text = DL_FMS_T("dl_fm_smugcoin", "");
+			link.l1 = DL_FMS_T("dl_fm_good", "");
+			link.l1.go = "First time";
+		break;
+
+		case  "Exit":
+#endreplace
+#find
+				Link.l2.go = "Travel";
+#replacewith
+				Link.l2.go = "Travel";
+				if (DL_SmugMissingFlags(NPChar) > 0)
+				{
+					link.l19 = DL_FMS_T("dl_fm_smugopt", "" + DL_SmugFlagPrice());
+					link.l19.go = "DL_SmugFlags";
+				}
+#endreplace

@@ -1,0 +1,177 @@
+#find
+void LAi_SetImmortal(aref chr, bool isImmortal)
+#replacewith
+void LAi_SetImmortal(aref chr, bool isImmortal)
+{
+	if (DL_RedApplies(chr))
+	{
+		if (isImmortal)
+		{
+			chr.DLRedSaved.immortal = "1";
+			chr.DLRedProtected = "1";
+			return;
+		}
+		DeleteAttribute(chr, "DLRedSaved.immortal");
+	}
+	DL_RedOrig_SetImmortal(chr, isImmortal);
+}
+
+// DLForge RED MODE, made by a DungenLabs team.
+// A hardcore switch stored on pchar. While it is on, every character except
+// the player can die. Immortal flags, roly-poly, QuestImmortal, NoTarget and
+// immortal HP checkers are removed the moment a character is hit or would
+// die. Turning it off gives the protections back to whoever is still alive.
+
+bool DL_RedApplies(aref chr)
+{
+	if (!CheckAttribute(pchar, "DLRedMode.on")) return false;
+	if (!CheckAttribute(chr, "index")) return false;
+	if (sti(chr.index) == nMainCharacterIndex) return false;
+	return true;
+}
+
+void DL_RedStrip(aref chr)
+{
+	if (!DL_RedApplies(chr)) return;
+	if (CheckAttribute(chr, "chr_ai.immortal"))
+	{
+		if (sti(chr.chr_ai.immortal) != 0)
+		{
+			chr.DLRedSaved.immortal = chr.chr_ai.immortal;
+			chr.DLRedProtected = "1";
+		}
+		DeleteAttribute(chr, "chr_ai.immortal");
+	}
+	if (CheckAttribute(chr, "chr_ai.roly_poly"))
+	{
+		chr.DLRedSaved.roly_poly = chr.chr_ai.roly_poly;
+		chr.DLRedProtected = "1";
+		DeleteAttribute(chr, "chr_ai.roly_poly");
+	}
+	if (CheckAttribute(chr, "QuestImmortal"))
+	{
+		chr.DLRedSaved.QuestImmortal = chr.QuestImmortal;
+		chr.DLRedProtected = "1";
+		DeleteAttribute(chr, "QuestImmortal");
+	}
+	if (CheckAttribute(chr, "NoTarget.scope"))
+	{
+		if (sti(chr.NoTarget.scope) != 0)
+		{
+			chr.DLRedSaved.NoTargetScope = chr.NoTarget.scope;
+			chr.DLRedProtected = "1";
+		}
+		DeleteAttribute(chr, "NoTarget.scope");
+	}
+	if (CheckAttribute(chr, "chr_ai.hpchecker.immortal"))
+	{
+		if (sti(chr.chr_ai.hpchecker.immortal) != 0)
+		{
+			chr.chr_ai.hpchecker.immortal = "0";
+			chr.DLRedProtected = "1";
+		}
+	}
+}
+
+void DL_RedRestoreAll()
+{
+	int i;
+	int n = 0;
+	ref chr;
+	for (i = 0; i < TOTAL_CHARACTERS; i++)
+	{
+		makeref(chr, Characters[i]);
+		if (!CheckAttribute(chr, "DLRedSaved")) continue;
+		if (!LAi_IsDead(chr))
+		{
+			if (CheckAttribute(chr, "DLRedSaved.immortal")) chr.chr_ai.immortal = chr.DLRedSaved.immortal;
+			if (CheckAttribute(chr, "DLRedSaved.roly_poly")) chr.chr_ai.roly_poly = chr.DLRedSaved.roly_poly;
+			if (CheckAttribute(chr, "DLRedSaved.QuestImmortal")) chr.QuestImmortal = chr.DLRedSaved.QuestImmortal;
+			if (CheckAttribute(chr, "DLRedSaved.NoTargetScope")) chr.NoTarget.scope = chr.DLRedSaved.NoTargetScope;
+			n++;
+		}
+		DeleteAttribute(chr, "DLRedSaved");
+	}
+	trace("DL RED MODE: protections given back to " + n + " characters");
+}
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_redmode\common.ini, #1# takes the value.
+string DL_RM_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+void DL_RedModeSet(bool bOn)
+{
+	string sMsg;
+	if (bOn)
+	{
+		pchar.DLRedMode.on = "1";
+		sMsg = DL_RM_T("dl_rm_msg_on", "");
+	}
+	else
+	{
+		DeleteAttribute(pchar, "DLRedMode.on");
+		DL_RedRestoreAll();
+		sMsg = DL_RM_T("dl_rm_msg_off", "");
+	}
+	Log_Info(sMsg);
+	Notification(sMsg, "IronWill");
+	trace("DL RED MODE: " + sMsg);
+}
+
+string DL_RedModeStatus()
+{
+	string s = "";
+	if (CheckAttribute(pchar, "DLRedMode.on")) s = DL_RM_T("dl_rm_st_on", "");
+	else s = DL_RM_T("dl_rm_st_off", "");
+	if (CheckAttribute(pchar, "DLRedMode.deadQty")) s = s + " " + DL_RM_T("dl_rm_st_qty", "" + pchar.DLRedMode.deadQty);
+	return s;
+}
+
+string DL_RedDeadList()
+{
+	if (!CheckAttribute(pchar, "DLRedMode.deadQty")) return DL_RM_T("dl_rm_nodead", "");
+	int n = sti(pchar.DLRedMode.deadQty);
+	int i;
+	int first = 1;
+	string sAttr;
+	if (n > 20) first = n - 19;
+	string s = DL_RM_T("dl_rm_killed", "" + n) + " ";
+	for (i = first; i <= n; i++)
+	{
+		sAttr = "d" + i;
+		if (i > first) s = s + ", ";
+		s = s + pchar.DLRedMode.dead.(sAttr);
+	}
+	s = s + ".";
+	if (first > 1) s = s + " " + DL_RM_T("dl_rm_last20", "");
+	return s;
+}
+
+void DL_RedOnDeath(aref chr)
+{
+	if (!DL_RedApplies(chr)) return;
+	if (CheckAttribute(chr, "DLRedListed")) return;
+	bool bNotable = false;
+	if (CheckAttribute(chr, "DLRedProtected")) bNotable = true;
+	if (sti(chr.index) < GlobalCharacters) bNotable = true;
+	if (!bNotable) return;
+	chr.DLRedListed = "1";
+	string sName = chr.id;
+	if (CheckAttribute(chr, "name")) sName = GetFullName(chr);
+	string sMsg = DL_RM_T("dl_rm_death", sName);
+	Log_Info(sMsg);
+	Notification(sMsg, "IronWill");
+	trace("DL RED MODE death: id=" + chr.id + " index=" + chr.index + " name=" + sName);
+	int n = 1;
+	if (CheckAttribute(pchar, "DLRedMode.deadQty")) n = sti(pchar.DLRedMode.deadQty) + 1;
+	pchar.DLRedMode.deadQty = n;
+	string sAttr = "d" + n;
+	string sWhere = "";
+	if (CheckAttribute(chr, "location")) sWhere = " (" + chr.location + ")";
+	pchar.DLRedMode.dead.(sAttr) = sName + sWhere;
+}
+
+void DL_RedOrig_SetImmortal(aref chr, bool isImmortal)
+#endreplace

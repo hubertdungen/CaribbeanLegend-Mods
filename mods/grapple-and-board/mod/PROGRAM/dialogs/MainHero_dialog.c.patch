@@ -1,0 +1,134 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_GB_Tx("dl_gb_affairs", "", "", "", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_GB_Tx("dl_gb_affairs_q", "", "", "", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_GB_Tx("dl_gb_never", "", "", "", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l3 = DL_GB_Tx("dl_gb_m_orders", "", "", "", "");
+			link.l3.go = "DL_BoardOrders";
+			if (DL_BW_LootMenuOk())
+			{
+				link.l6 = DL_GB_Tx("dl_gb_m_loot", "", "", "", "");
+				link.l6.go = "DL_Loot";
+			}
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+		case "DL_BoardOrders":
+			dialog.text = DL_GB_Tx("dl_gb_orders_q", DL_BW_BoardOrdersText(), "", "", "");
+			link.l1 = DL_GB_Tx("dl_gb_o1", "", "", "", "");
+			link.l1.go = "DL_BoardOrders_1";
+			link.l2 = DL_GB_Tx("dl_gb_o2", "", "", "", "");
+			link.l2.go = "DL_BoardOrders_2";
+			link.l3 = DL_GB_Tx("dl_gb_o4", "", "", "", "");
+			link.l3.go = "DL_BoardOrders_4";
+			link.l4 = DL_GB_Tx("dl_gb_o3", "", "", "", "");
+			link.l4.go = "DL_BoardOrders_3";
+			link.l5 = DL_GB_Tx("dl_gb_never", "", "", "", "");
+			link.l5.go = "DL_Affairs";
+		break;
+
+		case "DL_BoardOrders_1":
+			DL_BW_SetBoardOrders(1);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_2":
+			DL_BW_SetBoardOrders(2);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot":
+			dialog.text = DL_GB_Tx("dl_gb_loot_q", DL_BW_LootText(), "", "", "");
+			if (DL_BW_LootMode() != 0)
+			{
+				link.l1 = DL_GB_Tx("dl_gb_l0", "", "", "", "");
+				link.l1.go = "DL_Loot_0";
+			}
+			if (DL_BW_LootMode() != 1)
+			{
+				link.l2 = DL_GB_Tx("dl_gb_l1", "", "", "", "");
+				link.l2.go = "DL_Loot_1";
+			}
+			if (DL_BW_LootMode() != 2)
+			{
+				link.l3 = DL_GB_Tx("dl_gb_l2", "", "", "", "");
+				link.l3.go = "DL_Loot_2";
+			}
+			if (DL_BW_LootMode() != 3)
+			{
+				link.l4 = DL_GB_Tx("dl_gb_l3", "", "", "", "");
+				link.l4.go = "DL_Loot_3";
+			}
+			link.l5 = DL_GB_Tx("dl_gb_never", "", "", "", "");
+			link.l5.go = "DL_Affairs";
+		break;
+
+		case "DL_Loot_0":
+			DL_BW_SetLootMode(0);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_1":
+			DL_BW_SetLootMode(1);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_2":
+			DL_BW_SetLootMode(2);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_Loot_3":
+			DL_BW_SetLootMode(3);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_4":
+			DL_BW_SetBoardOrders(4);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+		case "DL_BoardOrders_3":
+			DL_BW_SetBoardOrders(3);
+			Dialog.CurrentNode = "DL_Affairs"; // DL: back to my arrangements, the menu stays open
+			ProcessDialogEvent();
+		break;
+
+#endreplace

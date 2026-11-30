@@ -1,0 +1,15 @@
+#find
+void LAi_CheckKillCharacter(aref chr)
+#replacewith
+void LAi_CheckKillCharacter(aref chr)
+{
+	// DLForge RED MODE: strip the protections of a character about to die.
+	if (CheckAttribute(chr, "chr_ai.hp"))
+	{
+		if (stf(chr.chr_ai.hp) < 1.0) DL_RedStrip(chr);
+	}
+	DL_RedOrig_CheckKillCharacter(chr);
+}
+
+void DL_RedOrig_CheckKillCharacter(aref chr)
+#endreplace

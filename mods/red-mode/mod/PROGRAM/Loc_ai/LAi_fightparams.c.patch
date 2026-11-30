@@ -1,0 +1,24 @@
+#find
+void LAi_ApplyCharacterAttackDamage(aref attack, aref enemy, string attackType, bool isBlocked)
+#replacewith
+void LAi_ApplyCharacterAttackDamage(aref attack, aref enemy, string attackType, bool isBlocked)
+{
+	// DLForge RED MODE: a character who is hit loses its protections.
+	DL_RedStrip(enemy);
+	DL_RedOrig_ApplyCharacterAttackDamage(attack, enemy, attackType, isBlocked);
+}
+
+void DL_RedOrig_ApplyCharacterAttackDamage(aref attack, aref enemy, string attackType, bool isBlocked)
+#endreplace
+#find
+void LAi_ApplyCharacterFireDamage(aref attack, aref enemy, float kDist, float fAimingTime, bool isHeadShot, int nShots)
+#replacewith
+void LAi_ApplyCharacterFireDamage(aref attack, aref enemy, float kDist, float fAimingTime, bool isHeadShot, int nShots)
+{
+	// DLForge RED MODE: a character who is shot loses its protections.
+	DL_RedStrip(enemy);
+	DL_RedOrig_ApplyCharacterFireDamage(attack, enemy, kDist, fAimingTime, isHeadShot, nShots);
+}
+
+void DL_RedOrig_ApplyCharacterFireDamage(aref attack, aref enemy, float kDist, float fAimingTime, bool isHeadShot, int nShots)
+#endreplace

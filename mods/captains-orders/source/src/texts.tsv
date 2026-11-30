@@ -1,0 +1,388 @@
+dl_co_001	Captain #1# of the '#2#'	Капитан #1# с корабля «#2#»
+dl_co_002	pirates	пираты
+dl_co_003	a #1# privateer	капер (#1#)
+dl_co_004	#1# of #2#	#2# (#1# ед.)
+dl_co_005	taken by force. The ship is lost. He was put ashore and waits at #1# without a ship.	захвачен силой. Корабль потерян. Его высадили на берег, и он ждёт в порту #1# без корабля.
+dl_co_006	sunk with all hands. The ship and her captain are lost.	потоплен со всей командой. Корабль и капитан потеряны.
+dl_co_007	Lost at sea with his ship.	Погиб в море вместе с кораблём.
+dl_co_008	badly damaged (hull #1#%). Diverting to #2# for repairs.	тяжело повреждён (корпус #1#%). Идёт в порт #2# на ремонт.
+dl_co_009	a squall tore his canvas (sails -#1#%).	шквал изорвал паруса (паруса -#1#%).
+dl_co_010	caught in a storm: hull -#1#%, sails -#2#%, #3# men lost overboard.	попал в шторм: корпус -#1#%, паруса -#2#%, смыто за борт: #3# чел.
+dl_co_011	a hurricane mauled her: hull -#1#%, masts damaged, #2# men lost.	ураган потрепал корабль: корпус -#1#%, мачты повреждены, потеряно: #2# чел.
+dl_co_012	exchanged fire with #1# and drove them off (hull -#2#%).	обменялся залпами, противник (#1#) отогнан (корпус -#2#%).
+dl_co_013	fought off #1#: hull -#2#%, #3# men killed.	отбил нападение, противник: #1#. Корпус -#2#%, убито: #3# чел.
+dl_co_014	boarded by #1# who carried off #2# (hull -#3#%).	взят на абордаж (#1#), враг унёс #2# (корпус -#3#%).
+dl_co_015	chased by #1# and escaped with an empty hold (hull -#2#%).	его преследовал враг (#1#), но он ушёл с пустым трюмом (корпус -#2#%).
+dl_co_016	a hard fight with #1#: hull -#2#%, #3# men killed.	тяжёлый бой, противник: #1#. Корпус -#2#%, убито: #3# чел.
+dl_co_017	outgunned by #1#: hull -#2#%, #3# men killed.	уступил в огневой мощи, противник: #1#. Корпус -#2#%, убито: #3# чел.
+dl_co_018	under attack by #1# close to you. Go to sea there to help him.	атакован (#1#) неподалёку от вас. Выходите в море, чтобы помочь ему.
+dl_co_019	the fight is over. He thanks you for standing by him.	бой окончен. Он благодарит вас за поддержку.
+dl_co_020	waited #1# days for you and now makes for #2#.	ждал вас #1# дн., теперь идёт в порт #2#.
+dl_co_021	restocked and sails on to #1#.	пополнил припасы и идёт дальше в порт #1#.
+dl_co_022	reached #1# and is repairing (#2# days).	прибыл в порт #1# и чинит корабль (#2# дн.).
+dl_co_023	anchored at #1#	стоит на якоре в порту #1#
+dl_co_024	reached #1# and waits there.	прибыл в порт #1# и ждёт там.
+dl_co_025	repaired at #1# for #2# gold, which you owe him. He waits there.	починил корабль в порту #1# за #2# золотых, которые вы ему должны. Ждёт там.
+dl_co_026	repaired at #1# for #2# gold, which you owe him. Sailing on to #3#.	починил корабль в порту #1# за #2# золотых, которые вы ему должны. Идёт дальше в порт #3#.
+dl_co_027	your captain #1# ('#2#')	ваш капитан #1# («#2#»)
+dl_co_028	sails from #1# to #2#, about #3# days.	идёт из порта #1# в порт #2#, дней пути: около #3#.
+dl_co_029	has food and rum for about #1# days on a trip of about #2#. His crew will go hungry unless you give him supplies or send him to buy them.	еды и рома хватит примерно на #1# дн., а путь займёт около #2# дн. Команда будет голодать, если вы не дадите ему припасов или не пошлёте закупить их.
+dl_co_030	has #1# gold in his purse, not enough for the wages of the trip. Unpaid wages pile up and the crew loses heart.	в кошеле #1# золотых, этого не хватит на жалованье за рейс. Долг по жалованью растёт, команда падает духом.
+dl_co_031	There is no cabin free for him.	Для него нет свободной каюты.
+dl_co_032	The squadron is full.	Эскадра полностью укомплектована.
+dl_co_033	I owe him #1# gold for repairs and wages and do not have it.	Я должен ему #1# золотых за ремонт и жалованье, а денег нет.
+dl_co_034	#1# cannot rejoin: #2#	#1# не может вернуться: #2#
+dl_co_035	#1# comes aboard as an officer, without a ship.	#1# поднимается на борт как офицер, без корабля.
+dl_co_036	#1# is back with the squadron.	#1# снова в составе эскадры.
+dl_co_037	Back with the squadron.	Вернулся в эскадру.
+dl_co_038	You paid him #1# gold for repairs and wages.	Вы выплатили ему #1# золотых за ремонт и жалованье.
+dl_co_039	He hands back #1# gold from his purse, after his costs.	Он возвращает #1# золотых из своего кошеля после расходов.
+dl_co_040	#1# is nearby. Send a boat to talk to him.	#1# неподалёку. Отправьте шлюпку, чтобы поговорить с ним.
+dl_co_041	making for #1# for repairs, about #2# days	идёт в порт #1# на ремонт, дней пути: около #2#
+dl_co_042	sailing to #1#, about #2# days left	идёт в порт #1#, осталось дней: около #2#
+dl_co_043	second squadron, waiting at #1#	вторая эскадра, ждёт в порту #1#
+dl_co_044	waiting at #1#	ждёт в порту #1#
+dl_co_045	repairing at #1#	ремонтируется в порту #1#
+dl_co_046	holding position at sea, #1# more days	лежит в дрейфе в море, осталось дней: #1#
+dl_co_047	fighting #1#	ведёт бой, противник: #1#
+dl_co_048	following you at a distance	следует за вами на расстоянии
+dl_co_049	#1# off #2#, until recalled	#1# у порта #2#, пока не отзовут
+dl_co_050	#1# off #2#, #3# days left	#1# у порта #2#, осталось дней: #3#
+dl_co_051	sailing with #1#	идёт в составе отряда: #1#
+dl_co_052	Orders: #1#.	Приказ: #1#.
+dl_co_053	He has no ship.	У него нет корабля.
+dl_co_054	Hull #1#%, sails #2#%, crew #3# of #4#.	Корпус #1#%, паруса #2#%, команда #3# из #4#.
+dl_co_055	Food #1#, rum #2#, medicine #3#, morale #4#.	Еда #1#, ром #2#, лекарства #3#, мораль #4#.
+dl_co_056	Purse #1# gold, earned for you since his last remittance #2#, sent to you so far #3#.	Кошель: #1# золотых, заработано для вас с прошлого перевода: #2#, отправлено вам всего: #3#.
+dl_co_057	Owed to him (repairs and wages): #1# gold.	Ему должны (ремонт и жалованье): #1# золотых.
+dl_co_058	Job: #1# (until you recall him, weekly reports).	Занятие: #1# (пока вы его не отзовёте, отчёты раз в неделю).
+dl_co_059	Orders queued: #1#.	В очереди приказов: #1#.
+dl_co_060	Latest: #1#	Последнее: #1#
+dl_co_061	Before that: #1#	Перед этим: #1#
+dl_co_062	And: #1#	И ещё: #1#
+dl_co_063	My captains and their orders.	Мои капитаны и их приказы.
+dl_co_064	I can only send or recall captains while I am ashore in a colony, or by boat at sea.	Отправлять и отзывать капитанов я могу только на берегу в колонии или со шлюпки в море.
+dl_co_065	Every captain sails with the squadron.	Все капитаны идут вместе с эскадрой.
+dl_co_066	What are my orders?	Каковы мои приказы?
+dl_co_067	Report on my captains.	Отчёт по моим капитанам.
+dl_co_068	Orders for my captains who are away.	Приказы моим капитанам, которые в отлучке.
+dl_co_069	Send a captain to another colony to wait for me.	Отправить капитана в другую колонию ждать меня.
+dl_co_070	Second squadron: a captain follows me at a distance, outside the squadron.	Вторая эскадра: капитан следует за мной на расстоянии, вне эскадры.
+dl_co_071	Captains in my squadron who run their own ship (autonomy).	Капитаны моей эскадры, управляющие своим кораблём сами (автономия).
+dl_co_072	Never mind.	Неважно.
+dl_co_073	The other captains.	Остальные капитаны.
+dl_co_074	No captain of mine can leave the squadron now.	Сейчас никто из моих капитанов не может покинуть эскадру.
+dl_co_075	Where to?	Куда?
+dl_co_076	Where should #1# sail and wait for me?	Куда должен идти и ждать меня #1#?
+dl_co_077	To #1##2#, about #3# days from #4#.	В порт #1##2#, примерно #3# дн. пути от порта #4#.
+dl_co_078	Further down the list.	Дальше по списку.
+dl_co_079	Back to the start of the list.	Вернуться к началу списка.
+dl_co_080	Here, at #1#.	Здесь, в порту #1#.
+dl_co_081	Carry on with your orders.	Продолжайте выполнять приказ.
+dl_co_082	Change your destination.	Смените пункт назначения.
+dl_co_083	Come back to #1# and wait for me.	Возвращайтесь в порт #1# и ждите меня.
+dl_co_084	Wait for me here.	Ждите меня здесь.
+dl_co_085	Follow me at a distance (second squadron).	Следуйте за мной на расстоянии (вторая эскадра).
+dl_co_086	Errands: trade, supplies, materials, money (#1# queued).	Поручения: торговля, припасы, материалы, деньги (в очереди: #1#).
+dl_co_087	Rejoin the squadron now.	Вернитесь в эскадру.
+dl_co_088	Come aboard as my officer.	Поднимайтесь на борт офицером.
+dl_co_089	Here are the #1# gold I owe you. Rejoin the squadron now.	Вот #1# золотых, что я вам должен. Вернитесь в эскадру.
+dl_co_090	That is all.	Это всё.
+dl_co_091	He cannot rejoin now: #1#	Сейчас он не может вернуться: #1#
+dl_co_092	That order no longer makes sense.	Этот приказ больше не имеет смысла.
+dl_co_093	Good.	Хорошо.
+dl_co_094	new orders: sail to #1#, about #2# days.	новый приказ: идти в порт #1#, дней пути: около #2#.
+dl_co_095	#1#: 'Aye, captain. #2# it is.'	#1#: «Есть, капитан. Идём в порт #2#.»
+dl_co_096	#1# has no crew to sail her.	#1#: некому вести корабль, команды нет.
+dl_co_097	The hull of the '#1#' would not survive the voyage. She needs repairs first.	Корпус «#1#» не выдержит плавания. Сначала нужен ремонт.
+dl_co_098	#1#: 'Aye, captain. I will make for #2# and wait for you there. About #3# days, wind and the sea willing.'	#1#: «Есть, капитан. Иду в порт #2# и буду ждать вас там. Около #3# дн., если позволят ветер и море.»
+dl_co_099	recalled to #1#, about #2# days.	отозван в порт #1#, дней пути: около #2#.
+dl_co_100	#1#: 'I will see you at #2#, captain.'	#1#: «Увидимся в порту #2#, капитан.»
+dl_co_101	He cannot hold position here.	Здесь он не может держаться на месте.
+dl_co_102	holds position at sea and waits for you, up to #1# days.	лёг в дрейф в море и ждёт вас, дней не больше: #1#.
+dl_co_103	#1#: 'We will heave to and wait for you here.'	#1#: «Ляжем в дрейф и будем ждать вас здесь.»
+dl_co_104	#1#: 'Good to be back, captain.'	#1#: «Рад вернуться, капитан.»
+dl_co_105	Captain! #1#	Капитан! #1#
+dl_co_106	joins the second squadron at #1#. He will follow you at a distance and put in wherever you dock.	присоединяется ко второй эскадре в порту #1#. Он будет следовать за вами на расстоянии и заходить в тот порт, где встанете вы.
+dl_co_107	#1#: 'I will keep you in sight, captain, and drop anchor wherever you do.'	#1#: «Буду держать вас в виду, капитан, и стану на якорь там же, где и вы.»
+dl_co_108	follows you into #1#, about #2# days behind you.	следует за вами в порт #1#, примерно на #2# дн. позади.
+dl_co_109	weighs anchor to join you at #1#, about #2# days.	снимается с якоря, чтобы присоединиться к вам в порту #1#, дней пути: около #2#.
+dl_co_110	joins the second squadron and follows you at a distance.	присоединяется ко второй эскадре и следует за вами на расстоянии.
+dl_co_111	#1#: 'Aye, captain. I will keep you in sight.'	#1#: «Есть, капитан. Буду держать вас в виду.»
+dl_co_112	buy a trade cargo for #1#	закупить торговый груз для порта #1#
+dl_co_113	sell the trade cargo	продать торговый груз
+dl_co_114	buy #1#	закупить: #1#
+dl_co_115	buy food, rum and medicine for his ship	закупить еду, ром и лекарства для своего корабля
+dl_co_116	buy supplies for the squadron	закупить припасы для эскадры
+dl_co_117	wait for you	ждать вас
+dl_co_118	#1# until recalled	выполнять задание «#1#» до отзыва
+dl_co_119	#1# for #2# days	выполнять задание «#1#», дней: #2#
+dl_co_120	call there	зайти туда
+dl_co_121	sell his cargo	продать свой груз
+dl_co_122	, then	, затем
+dl_co_123	sets out for #1# to #2#.	отправляется в порт #1#, чтобы #2#.
+dl_co_124	sails on to #1# to #2#, about #3# days.	идёт дальше в порт #1#, чтобы #2#, дней пути: около #3#.
+dl_co_125	waits for you at #1#.	ждёт вас в порту #1#.
+dl_co_126	his ship	своего корабля
+dl_co_127	the squadron	эскадры
+dl_co_128	bought supplies for #1# at #2#: food #3#, rum #4#, medicine #5# for #6# gold (purse #7#).	закупил припасы для #1# в порту #2#: еда #3#, ром #4#, лекарства #5# на #6# золотых (кошель: #7#).
+dl_co_129	could not buy supplies at #1#: no money, no room or nothing for sale.	не смог закупить припасы в порту #1#: нет денег, нет места или нечего продавать.
+dl_co_130	found no cargo at #1# worth carrying to #2# with his purse of #3# gold.	не нашёл в порту #1# груза, который стоило бы везти в порт #2# на его кошель в #3# золотых.
+dl_co_131	loaded #1# #2# at #3# for #4# gold, bound for #5#.	погрузил #2# (#1# ед.) в порту #3# за #4# золотых, груз идёт в порт #5#.
+dl_co_132	sold the #1# at #2# for #3# gold, profit #4# (his share #5#). Purse #6#.	продал груз «#1#» в порту #2# за #3# золотых, прибыль #4# (его доля #5#). Кошель: #6#.
+dl_co_133	could not buy #1# at #2#: none for sale, no room or no money.	не смог закупить «#1#» в порту #2#: нет в продаже, нет места или нет денег.
+dl_co_134	bought #1# #2# at #3# for #4# gold.	закупил «#2#» (#1# ед.) в порту #3# за #4# золотых.
+dl_co_135	called at #1#.	зашёл в порт #1#.
+dl_co_136	his crew has gone two weeks without pay (#1# gold owed). Morale is falling.	команда две недели без жалованья (долг: #1# золотых). Мораль падает.
+dl_co_137	Missions: one task with an end (raid, wait, go and come back, deliver, supplies, search, diplomacy, treasure).	Задания: одно дело с концом (набег, ожидание, сходить и вернуться, доставка, припасы, поиск, дипломатия, сокровища).
+dl_co_138	Jobs: steady work until I recall you (trade route, privateering, blockade, convoys, defence, fleet logistics).	Занятия: постоянная работа, пока я не отзову вас (торговый маршрут, каперство, блокада, конвои, оборона, снабжение флота).
+dl_co_139	Money for your purse.	Деньги в ваш кошель.
+dl_co_140	Forget the queued orders and your job.	Забудьте очередь приказов и ваше занятие.
+dl_co_141	Give the same orders to another captain of mine.	Дайте те же приказы другому моему капитану.
+dl_co_142	Sail with another captain of mine (his sub-squadron).	Идите вместе с другим моим капитаном (его отряд).
+dl_co_143	Raid a town or its harbour, alone or waiting off it for me.	Набег на город или его гавань, в одиночку или ожидая меня у берега.
+dl_co_144	Sail to a colony and wait for me.	Идите в колонию и ждите меня.
+dl_co_145	Go to a colony and come back to me.	Сходите в колонию и вернитесь ко мне.
+dl_co_146	Deliver the cargo in your hold to a colony and sell it there.	Доставьте груз из трюма в колонию и продайте его там.
+dl_co_147	A single trade run from one port to another.	Один торговый рейс из одного порта в другой.
+dl_co_148	Buy food, rum and medicine for your own ship.	Закупите еду, ром и лекарства для своего корабля.
+dl_co_149	Buy supplies for the squadron and bring them to me.	Закупите припасы для эскадры и привезите их мне.
+dl_co_150	Fetch a cargo of a particular good for me.	Привезите мне груз определённого товара.
+dl_co_151	Search for one of my deserters.	Найдите одного из моих дезертиров.
+dl_co_152	Diplomacy: time and money in a colony to mend relations with its nation.	Дипломатия: время и деньги в колонии, чтобы наладить отношения с её нацией.
+dl_co_153	Treasure hunting around an island, shares split.	Поиск сокровищ на острове, добыча делится по долям.
+dl_co_154	Escort another captain of mine wherever he goes.	Сопровождайте другого моего капитана, куда бы он ни шёл.
+dl_co_155	Trade route: carry cargo between two ports, again and again.	Торговый маршрут: возите груз между двумя портами снова и снова.
+dl_co_156	Privateering: take ships and merchants, with rules for each nation.	Каперство: берите корабли и торговцев, с правилами для каждой нации.
+dl_co_157	Blockade: sink ships off a colony, with rules for each nation.	Блокада: топите корабли у колонии, с правилами для каждой нации.
+dl_co_158	Convoy escort: guard the merchant traffic of a colony for a fee.	Конвой: охраняйте торговое судоходство колонии за плату.
+dl_co_159	Defend a colony: patrol nearby and fight off raiders.	Оборона колонии: патрулируйте окрестности и отбивайте налётчиков.
+dl_co_160	Fleet logistics: keep the squadron in food, rum, powder, shot, planks and sailcloth.	Снабжение флота: обеспечивайте эскадру едой, ромом, порохом, ядрами, досками и парусиной.
+dl_co_161	Taking prizes: #1# Change.	Захват призов: #1# Изменить.
+dl_co_162	#1# has #2# gold in his purse and room for about #3# weight in his hold.	#1#: в кошеле #2# золотых, в трюме место примерно на #3# ед. веса.
+dl_co_163	Queued: #1#.	В очереди: #1#.
+dl_co_164	New errands go to the end of his queue.	Новые поручения встанут в конец очереди.
+dl_co_165	Where should he buy the cargo?	Где ему закупить груз?
+dl_co_166	And where should he sell it?	А где продать?
+dl_co_167	Where should he buy his supplies?	Где ему закупить припасы?
+dl_co_168	Where should he buy the supplies for the squadron?	Где ему закупить припасы для эскадры?
+dl_co_169	Where should he buy the #1#?	Где ему закупить товар «#1#»?
+dl_co_170	In the waters of which colony should he hunt?	В водах какой колонии ему охотиться?
+dl_co_171	Off which colony should he sink ships?	У какой колонии ему топить корабли?
+dl_co_172	Which colony's merchant traffic should he guard?	Судоходство какой колонии ему охранять?
+dl_co_173	Which colony should he defend?	Какую колонию ему защищать?
+dl_co_174	Where should he go before coming back to me?	Куда ему зайти, прежде чем вернуться ко мне?
+dl_co_175	Where should he deliver and sell his cargo?	Куда ему доставить и продать свой груз?
+dl_co_176	First port of the trade route?	Первый порт торгового маршрута?
+dl_co_177	And the other end of the route?	А другой конец маршрута?
+dl_co_178	Around which colony's island should he search?	У острова какой колонии ему искать?
+dl_co_179	In which colony should he work for us? Its nation is the one he will court.	В какой колонии ему работать на нас? Он будет добиваться расположения её нации.
+dl_co_180	Which colony's harbour?	Гавань какой колонии?
+dl_co_181	Understood.	Принято.
+dl_co_182	#1#: 'A cargo from #2# to #3#. I will pick what pays best with what is in my purse.'	#1#: «Груз из порта #2# в порт #3#. Выберу то, что выгоднее всего, на деньги из моего кошеля.»
+dl_co_183	#1#: 'I will stock up at #2#.'	#1#: «Закуплюсь в порту #2#.»
+dl_co_184	#1#: 'Supplies from #2#, then I will bring them to you.'	#1#: «Припасы из порта #2#, затем привезу их вам.»
+dl_co_185	#1#: 'Back and forth between #2# and #3#, the best cargo each way, until you call me off.'	#1#: «Буду ходить между портами #2# и #3#, возя лучший груз в обе стороны, пока вы меня не отзовёте.»
+dl_co_186	#1#: 'To #2# and back, captain.'	#1#: «В порт #2# и обратно, капитан.»
+dl_co_187	#1#: 'I will sell the cargo at #2# and wait there.'	#1#: «Продам груз в порту #2# и буду ждать там.»
+dl_co_188	#1#: 'I will fill the hold with #2# at #3# and bring it to you.'	#1#: «Загружу трюм товаром (#2#) в порту #3# и привезу вам.»
+dl_co_189	Other goods.	Другие товары.
+dl_co_190	1000 gold.	1000 золотых.
+dl_co_191	5000 gold.	5000 золотых.
+dl_co_192	20000 gold.	20000 золотых.
+dl_co_193	Hand me what is in your purse (#1#).	Отдайте мне всё, что в вашем кошеле (#1#).
+dl_co_194	#1# has #2# gold. Wages and supplies come out of his purse.	#1#: в кошеле #2# золотых. Жалованье и припасы оплачиваются из него.
+dl_co_195	He is not here: the money goes by letter of credit and the harbour master keeps #1#%.	Его здесь нет: деньги уйдут по кредитному письму, и портовый начальник удержит #1#%.
+dl_co_196	I do not have that much.	У меня нет столько.
+dl_co_197	received #1# gold from you. Purse #2#.	получил от вас #1# золотых. Кошель: #2#.
+dl_co_198	Done. His purse holds #1# gold now.	Готово. В его кошеле теперь #1# золотых.
+dl_co_199	handed you #1# gold from his purse.	передал вам #1# золотых из своего кошеля.
+dl_co_200	#1# counts out #2# gold.	#1# отсчитывает #2# золотых.
+dl_co_201	No other captain of mine is away.	Больше ни один мой капитан не в отлучке.
+dl_co_202	takes the same errands as #1#: #2#.	взял те же поручения, что и #1#: #2#.
+dl_co_203	#1# will sail on the same errands.	#1# пойдёт с теми же поручениями.
+dl_co_204	Raid the harbour of #1# alone, or wait off it for me?	Совершить набег на гавань порта #1# в одиночку или ждать меня у берега?
+dl_co_205	Raid it alone and bring back what you can.	Нападите в одиночку и привезите, что сможете.
+dl_co_206	Wait off it for me, and we attack together.	Ждите меня у берега, атакуем вместе.
+dl_co_207	Autonomy is ON: stop running your own ship, I will see to her myself.	Автономия включена: перестаньте управлять кораблём сами, я займусь им сам.
+dl_co_208	Autonomy is OFF: run your own ship, buy and repair as you see fit, from your purse.	Автономия выключена: управляйте кораблём сами, закупайте и чините по своему усмотрению за счёт своего кошеля.
+dl_co_209	Hiring is ON: stop hiring sailors on your own.	Найм включён: перестаньте нанимать матросов самостоятельно.
+dl_co_210	Hiring is OFF: hire sailors up to a full crew when you are in port.	Найм выключен: нанимайте матросов до полного состава, когда стоите в порту.
+dl_co_211	#1#. Autonomy	#1#. Автономия:
+dl_co_212	on	вкл.
+dl_co_213	off	выкл.
+dl_co_214	, hiring	, найм:
+dl_co_215	. Purse #1# gold. Food for about #2# days, hull #3#%, crew #4# of #5#.	. Кошель: #1# золотых. Еды примерно на #2# дн., корпус #3#%, команда #4# из #5#.
+dl_co_216	He runs a tight ship and drives a hard bargain.	Он держит корабль в порядке и умеет торговаться.
+dl_co_217	He manages well enough.	Он справляется неплохо.
+dl_co_218	He is careless with money and supplies.	Он небрежен с деньгами и припасами.
+dl_co_219	Frankly, his accounts worry me.	Откровенно говоря, его счета меня тревожат.
+dl_co_220	Autonomy off, with the squadron.	Автономия выключена, в составе эскадры.
+dl_co_221	#1#: 'As you wish, captain. The ship's business is yours again.'	#1#: «Как пожелаете, капитан. Дела корабля снова в ваших руках.»
+dl_co_222	#1#: 'You will not regret trusting me with her, captain.' #2#	#1#: «Вы не пожалеете, что доверили её мне, капитан.» #2#
+dl_co_223	is short of money for his ship and asks you for about #1# gold (Speak Aloud > Orders, or by boat).	не хватает денег на корабль, просит у вас около #1# золотых (Мои личные дела > Приказы моим капитанам, или со шлюпки).
+dl_co_224	sold his #1# at #2# for #3# gold to keep the ship going.	продал свой товар «#1#» в порту #2# за #3# золотых, чтобы корабль держался на плаву.
+dl_co_225	has no money and cut the rations. The crew grumbles (morale #1#).	остался без денег и урезал пайки. Команда ропщет (мораль: #1#).
+dl_co_226	Some of them look like trouble.	Некоторые из них выглядят сомнительно.
+dl_co_227	hired #1# sailors at #2# for #3# gold.#4#	нанял #1# матросов в порту #2# за #3# золотых.#4#
+dl_co_228	had his ship repaired at #1# for #2# gold.	починил корабль в порту #1# за #2# золотых.
+dl_co_229	spent #1# gold at #2#. He paid over the odds by about #3#.	потратил #1# золотых в порту #2#. Переплатил примерно #3#.
+dl_co_230	spent #1# gold at #2#, saving #3# with some hard bargaining.	потратил #1# золотых в порту #2#, сэкономив #3# в упорном торге.
+dl_co_231	spent #1# gold at #2#.	потратил #1# золотых в порту #2#.
+dl_co_232	his accounts are #1# gold short and he cannot quite say where it went.	в его счетах не хватает #1# золотых, и он толком не может объяснить, куда они делись.
+dl_co_233	is running low on food and rum and puts in at #1# to restock.	запасы еды и рома на исходе, заходит в порт #1# пополнить припасы.
+dl_co_234	the deserter #1# ('#2#')	дезертир #1# («#2#»)
+dl_co_235	deserted with #1#, who leads the revolt. Find him and you find them all.	дезертировал вместе с #1#, зачинщиком бунта. Найдёте его, найдёте всех.
+dl_co_236	deserted! His crew wants #1# gold in wages and compensation. He was seen making for #2#.	дезертировал! Команда требует #1# золотых жалованья и возмещения. Его видели на пути в порт #2#.
+dl_co_237	heading for #1#	идёт в порт #1#
+dl_co_238	They say the '#1#' slipped out in a hurry for #2#, her crew cursing about their pay.	Говорят, «#1#» поспешно ушла в порт #2#, а команда сыпала проклятиями из-за жалованья.
+dl_co_239	Sailors talk of the '#1#', a deserter under #2#, #3#.	Матросы говорят о «#1#», дезертире под началом #2#: #3#.
+dl_co_240	Word of the deserter #1# ('#2#'): #3#.	Вести о дезертире #1# («#2#»): #3#.
+dl_co_241	deserted	дезертировал
+dl_co_242	deserted with #1#, #2#	дезертировал вместе с #1#, #2#
+dl_co_243	deserted and turned pirate, last heard of #1# (#2#)	дезертировал и стал пиратом, в последний раз его видели: #1# (#2#)
+dl_co_244	deserted, whereabouts unknown	дезертировал, место нахождения неизвестно
+dl_co_245	deserted, last heard of #1# (#2#)	дезертировал, в последний раз его видели: #1# (#2#)
+dl_co_246	#1# #2#. Only his leader can bring them back.	#1# #2#. Вернуть их может только его предводитель.
+dl_co_247	#1#: 'You know why we left, captain. The men want #2# gold, what they are owed and a little for their trouble.'	#1#: «Вы знаете, почему мы ушли, капитан. Люди хотят #2# золотых: то, что им причитается, и немного за хлопоты.»
+dl_co_248	'We did not sit idle: there is a cargo in the hold for you, to make amends.'	«Мы не сидели сложа руки: в трюме для вас есть груз, чтобы загладить вину.»
+dl_co_249	He lowers his voice: 'The men turned on me as well. The ringleaders hold the ship. Help me and I will come back for nothing.'	Он понижает голос: «Люди восстали и против меня. Зачинщики держат корабль. Помогите мне, и я вернусь без всякой платы.»
+dl_co_250	'You stood by us in that fight. Half will do.'	«Вы стояли за нас в том бою. Хватит и половины.»
+dl_co_251	#1# other ships deserted with him and will follow his lead.	Вместе с ним дезертировали и другие корабли (#1#), они последуют за его решением.
+dl_co_252	Here are your #1# gold. Come back to the squadron.	Вот ваши #1# золотых. Возвращайтесь в эскадру.
+dl_co_253	My men will help you put down the ringleaders.	Мои люди помогут вам усмирить зачинщиков.
+dl_co_254	Go your way, then.	Тогда идите своей дорогой.
+dl_co_255	That no longer makes sense.	Это больше не имеет смысла.
+dl_co_256	with your men's help hanged the ringleaders. #1# men died or were put ashore. He returns without asking for a coin.	с помощью ваших людей повесил зачинщиков. Погибло или высажено на берег: #1# чел. Он возвращается, не требуя ни монеты.
+dl_co_257	returns to your service with his leader and waits for you at #1#.	возвращается к вам на службу вместе с предводителем и ждёт вас в порту #1#.
+dl_co_258	is paid #1# gold and back in your service.	получил #1# золотых и вернулся к вам на службу.
+dl_co_259	#1#: 'Thank you, captain. It will not happen again.'	#1#: «Благодарю, капитан. Этого больше не повторится.»
+dl_co_260	#1#: 'There is no berth for me in the squadron yet. I will wait for you at #2#.'	#1#: «В эскадре для меня пока нет места. Буду ждать вас в порту #2#.»
+dl_co_261	the deserter carries #1# #2# he took on the way.	дезертир везёт груз: #2# (#1# ед.), взятый по дороге.
+dl_co_262	Gone for good.	Исчез навсегда.
+dl_co_263	lost his leader and waits at #1#, still owed #2# gold.	потерял предводителя и ждёт в порту #1#, ему всё ещё должны #2# золотых.
+dl_co_264	nobody has seen him for months. The deserter and his ship are gone for good.	его не видели уже много месяцев. Дезертир и его корабль пропали навсегда.
+dl_co_265	the pirate #1# ('#2#')	пират #1# («#2#»)
+dl_co_266	the deserter has hoisted the black flag. Meet him now and it is a fight.	дезертир поднял чёрный флаг. Встреча с ним теперь означает бой.
+dl_co_267	raiding near #1#	грабит у порта #1#
+dl_co_268	the deserter sold the '#1#' and the crew scattered. The ship is lost.	дезертир продал «#1#», команда разбежалась. Корабль потерян.
+dl_co_269	is anchored right here, in #1#. Speak Aloud > Orders to settle with him.	стоит на якоре прямо здесь, в порту #1#. Чтобы рассчитаться с ним: Мои личные дела > Приказы моим капитанам.
+dl_co_270	is expected here in #1# any day now.	со дня на день ожидается здесь, в порту #1#.
+dl_co_271	left #1# for #2#, the harbour master says.	вышел из порта #1# в порт #2#, сообщает портовый начальник.
+dl_co_272	sailed from #1# for #2#	ушёл из порта #1# в порт #2#
+dl_co_273	the deserter #1#	дезертир: #1#
+dl_co_274	(#1#, hostile to you)	(#1#, во вражде с вами)
+dl_co_275	privateering	каперство
+dl_co_276	treasure hunting	поиск сокровищ
+dl_co_277	diplomacy	дипломатия
+dl_co_278	waiting to attack with you	ожидание атаки вместе с вами
+dl_co_279	searching for a deserter	поиск дезертира
+dl_co_280	blockade	блокада
+dl_co_281	convoy escort	конвой
+dl_co_282	defending the colony	оборона колонии
+dl_co_283	attack	атаковать
+dl_co_284	spare (take the cargo, let them go)	пощадить (забрать груз, отпустить)
+dl_co_285	avoid	избегать
+dl_co_286	How long should he keep at it?	Как долго ему этим заниматься?
+dl_co_287	Rules of engagement:	Правила боя:
+dl_co_288	Change a rule, or choose how long he hunts.	Измените правило или выберите, как долго он будет охотиться.
+dl_co_289	#1#: #2#. Change.	#1#: #2#. Изменить.
+dl_co_290	Ten days.	Десять дней.
+dl_co_291	Twenty days.	Двадцать дней.
+dl_co_292	Thirty days.	Тридцать дней.
+dl_co_293	Until I recall him.	Пока я его не отзову.
+dl_co_294	#1# days	дней: #1#
+dl_co_295	until you recall me	пока вы меня не отзовёте
+dl_co_296	#1#: '#2# off #3#, #4#. Aye, captain.'	#1#: «#2# у порта #3#, срок: #4#. Есть, капитан.»
+dl_co_297	#1#: 'I will lie off #2# for up to twenty days. Come and find me there, and we go in together.'	#1#: «Лягу в дрейф у порта #2# на срок до двадцати дней. Найдите меня там, и войдём вместе.»
+dl_co_298	#1#: 'A raid on #2#. It will be bloody, captain.'	#1#: «Набег на порт #2#. Будет кроваво, капитан.»
+dl_co_299	begins #1# off #2# for #3# days.	приступает к заданию «#1#» у порта #2#, дней: #3#.
+dl_co_300	ends his #1# off #2#: #3# successes, #4# gold. Purse #5#.	завершил задание «#1#» у порта #2#: успехов #3#, добыто #4# золотых. Кошель: #5#.
+dl_co_301	waited off #1# in vain and gives up the rendezvous.	напрасно ждал у порта #1# и отказывается от встречи.
+dl_co_302	a #1# merchant	торговец (#1#)
+dl_co_303	a pirate	пират
+dl_co_304	chased #1# who got away.	преследовал судно, но оно ушло: #1#.
+dl_co_305	attacked #1# and came off worst.	напал на судно (#1#), но потерпел поражение.
+dl_co_306	stopped #1#, took #2# gold and #3# #4#, and let her go (his share #5#).	остановил судно (#1#), взял #2# золотых и товар #4# (#3# ед.), затем отпустил его (его доля: #5#).
+dl_co_307	took #1# as a prize, sailed her into port and sold her for #2# gold (his share #3#).	взял судно (#1#) как приз, привёл в порт и продал за #2# золотых (его доля: #3#).
+dl_co_308	took #1#: #2# gold and #3# #4# (his share #5#).	взял судно (#1#): #2# золотых и #4# (#3# ед.), его доля: #5#.
+dl_co_309	lost #1# men to fever ashore while digging.	потерял #1# чел. от лихорадки на берегу во время раскопок.
+dl_co_310	found a treasure worth #1# gold near #2#: #3# for you, #4# for him and his crew. It is in his purse.	нашёл сокровище на #1# золотых близ порта #2#: вам #3#, ему и его команде #4#. Деньги в его кошеле.
+dl_co_311	has run out of money for gifts and dinners at #1#.	кончились деньги на подарки и обеды в порту #1#.
+dl_co_312	was arrested at #1# as an enemy agent. His ship was seized.	арестован в порту #1# как вражеский агент. Корабль конфискован.
+dl_co_313	won some goodwill for you with the #1# at #2#.	расположил к вам нацию «#1#» в порту #2#.
+dl_co_314	has talked the #1# into a truce with you!	уговорил нацию «#1#» заключить с вами перемирие!
+dl_co_315	raided the harbour of #1# and carried off #2# gold (his share #3#).	совершил набег на гавань порта #1# и унёс #2# золотых (его доля: #3#).
+dl_co_316	was beaten off by the guns of #1#.	был отогнан пушками порта #1#.
+dl_co_317	None of my captains has deserted.	Ни один мой капитан не дезертировал.
+dl_co_318	#1#: 'I will start at #2# and ask in every tavern for #3#.'	#1#: «Начну с порта #2# и буду расспрашивать в каждой таверне. Ищу: #3#.»
+dl_co_319	hears that #1# is no longer a deserter and ends the search.	слышит, что #1# больше не дезертир, и прекращает поиски.
+dl_co_320	found news of the deserter #1#: #2#.	узнал о дезертире #1#: #2#.
+dl_co_321	sent word to #1#, who agrees to wait at #2# for you to settle.	отправил весть дезертиру #1#, и тот согласен ждать в порту #2#, пока вы не уладите дело.
+dl_co_322	No other captain of mine is away to lead him.	Нет другого моего капитана в отлучке, который мог бы его возглавить.
+dl_co_323	joins #1#'s sub-squadron and sails under his orders.	вступает в отряд капитана #1# и подчиняется его приказам.
+dl_co_324	#1#: 'I will keep station on #2#, captain.'	#1#: «Займу место в отряде: #2#, капитан.»
+dl_co_325	has lost his leader and makes for #1#.	потерял предводителя и идёт в порт #1#.
+dl_co_326	with the squadron	в составе эскадры
+dl_co_327	, runs his own ship	, управляет кораблём сам
+dl_co_328	, purse #1#.	, кошель: #1#.
+dl_co_329	, job: #1#	, занятие: #1#
+dl_co_330	, #1# orders queued	, приказов в очереди: #1#
+dl_co_331	, purse #1#	, кошель: #1#
+dl_co_332	, sent you #1#	, отправил вам: #1#
+dl_co_333	, owed #1#	, ему должны: #1#
+dl_co_334	, wants #1#	, требует: #1#
+dl_co_335	Last: #1#	Последнее: #1#
+dl_co_336	None of my captains is away or runs his own ship. Their ships sail with mine and I see to everything.	Ни один мой капитан не в отлучке и не управляет кораблём сам. Их корабли идут вместе с моим, и всё делаю я.
+dl_co_337	My captains:#1# Whose full report do I want?	Мои капитаны:#1# Чей полный отчёт мне нужен?
+dl_co_338	With the squadron.	В составе эскадры.
+dl_co_339	He runs his own ship	Он управляет кораблём сам
+dl_co_340	and hires his own sailors	и сам нанимает матросов
+dl_co_341	Purse #1# gold. Food for about #2# days, hull #3#%, crew #4# of #5#.	Кошель: #1# золотых. Еды примерно на #2# дн., корпус #3#%, команда #4# из #5#.
+dl_co_342	#1# of the '#2#'	#1# с корабля «#2#»
+dl_co_343	As of #1#. #2#	По состоянию на #1#. #2#
+dl_co_344	never, only cargo and coin.	никогда, только груз и монеты.
+dl_co_345	from anyone.	у кого угодно.
+dl_co_346	only from nations hostile to us.	только у враждебных нам наций.
+dl_co_347	#1# will take prizes #2#	#1# будет брать призы так: #2#
+dl_co_348	trade route	торговый маршрут
+dl_co_349	fleet logistics	снабжение флота
+dl_co_350	report on his #1#: #2# gold earned for you since the last report. Purse #3#, hull #4#%, crew #5#.	отчёт о занятии «#1#»: с прошлого отчёта для вас заработано #2# золотых. Кошель: #3#, корпус #4#%, команда #5#.
+dl_co_351	a #1# ship	корабль (#1#)
+dl_co_352	turned back #1# trying to reach #2#.	не пропустил судно (#1#), пытавшееся дойти до порта #2#.
+dl_co_353	fought #1# off #2# and got the worst of it.	сразился с судном (#1#) у порта #2# и потерпел поражение.
+dl_co_354	sank #1# off #2#. Bounty #3# gold.	потопил судно (#1#) у порта #2#. Награда: #3# золотых.
+dl_co_355	beat off #1# who went for his convoy. The merchants paid #2# gold.	отбил нападение (#1#) на свой конвой. Купцы заплатили #2# золотых.
+dl_co_356	could not stop #1# from taking a merchant from his convoy. No fee today.	не сумел помешать противнику (#1#) захватить купца из своего конвоя. Сегодня платы нет.
+dl_co_357	drove #1# away from #2#. The governor paid #3# gold.	отогнал налётчика (#1#) от порта #2#. Губернатор заплатил #3# золотых.
+dl_co_358	was mauled by #1# raiding #2#.	был потрёпан налётчиком (#1#) у порта #2#.
+dl_co_359	sold his cargo at #1# for #2# gold. Purse #3#.	продал груз в порту #1# за #2# золотых. Кошель: #3#.
+dl_co_360	#1#: 'I will keep close and keep your holds full: food, rum, medicine, powder, shot, planks and sailcloth. Keep my purse filled.'	#1#: «Буду держаться рядом и следить, чтобы ваши трюмы были полны: еда, ром, лекарства, порох, ядра, доски и парусина. Пополняйте мой кошель.»
+dl_co_361	transferred to your squadron at #1#:#2#.	передал эскадре в порту #1#:#2#.
+dl_co_362	bought stores for the squadron at #1#:#2# for #3# gold.	закупил припасы для эскадры в порту #1#:#2# на #3# золотых.
+dl_co_363	by letter of credit (the harbour master kept #1#)	по кредитному письму (портовый начальник удержал #1#)
+dl_co_364	in person	лично
+dl_co_365	He says the takings were thin. Your share should have been nearer #1#.	Он говорит, что выручка была скудной. Ваша доля должна была быть ближе к #1#.
+dl_co_366	His bookkeeping is careless, it ought to have been #1#.	Его бухгалтерия небрежна, должно было быть #1#.
+dl_co_367	sent you #1# gold #2#, your share of #3# earned.#4#	отправил вам #1# золотых #2#, ваша доля от заработанных #3#.#4#
+dl_co_368	As of #1#.	По состоянию на #1#.
+dl_co_369	Which captain?	Какой капитан?
+dl_co_370	Which captain should sail to another colony and wait for me there?	Какой капитан должен отплыть в другую колонию и ждать меня там?
+dl_co_371	Which captain should leave the squadron and follow me at a distance? He keeps his ship and crew, does not count in the squadron and puts in wherever I dock.	Какой капитан должен покинуть эскадру и следовать за мной на расстоянии? Он сохранит свой корабль и команду, не будет считаться частью эскадры и зайдёт в любой порт, где встану я.
+dl_co_372	Which captain? With autonomy on he buys food, rum and medicine, repairs and (if allowed) hires sailors in port from his own purse, well or badly depending on his skills and loyalty. Being trusted lifts his loyalty and his crew.	Какой капитан? При включённой автономии он закупает еду, ром и лекарства, чинит корабль и (если разрешено) нанимает матросов в порту на деньги из своего кошеля, хорошо или плохо, смотря по его умениям и верности. Доверие повышает его верность и дух команды.
+dl_co_373	Whose full report do I want?	Чей полный отчёт мне нужен?
+dl_co_374	Which good should he fetch?	Какой товар ему привезти?
+dl_co_375	His queued errands are cancelled.	Его очередь поручений отменена.
+dl_co_376	Which deserter should he look for?	Какого дезертира ему искать?
+dl_co_377	Under which captain should he sail?	Под началом какого капитана ему идти?
+dl_co_378	Which mission? It ends when it is done, then he waits for new orders.	Какое задание? Оно заканчивается, когда выполнено, затем он ждёт новых приказов.
+dl_co_379	Which job? He keeps at it until I recall him, reports every week and shares what he earns. Ask other captains to sail with him for a sub-squadron.	Какое занятие? Он занимается им, пока я его не отзову, отчитывается каждую неделю и делится заработком. Можно приказать другим капитанам идти с ним одним отрядом.
+dl_co_380	Which captain should take the same errands?	Какой капитан должен взять те же поручения?
+dl_co_381	Captain.	Капитан.
+dl_co_382	My own arrangements.	Мои личные дела.
+dl_co_383	My own arrangements. What do I want to settle?	Мои личные дела. Что я хочу уладить?
+dl_co_orders	Orders for my captains.	Приказы моим капитанам.
+dl_co_400	bought #1# guns at #2# to replace those lost.	купил #1# орудий в порту #2# взамен потерянных.
+dl_co_401	refitted his ship with #1#-pounders at #2# for #3# gold, old guns sold.	перевооружил корабль #1#-фунтовыми орудиями в порту #2# за #3# золотых, старые продал.
+dl_co_402	Let us exchange cargo and crew.	Давай обменяемся грузом и командой.
+dl_co_403	cargo and crew exchanged with you.	обменялся с вами грузом и командой.

@@ -1,0 +1,41 @@
+#find
+    SetCannonsToBort(xi_refCharacter, sBort, GetBortCannonsQty(xi_refCharacter, sBort) + add);
+#replacewith
+    int dlmgSel = -1; // DL Mixed Guns: a cannon selected in the hold list sets the bow and stern type
+    if (CheckAttribute(&GameInterface, CurTable + "." + CurRow + ".index") && CurTable == "CANNONS_TABLE") dlmgSel = sti(Goods[sti(GameInterface.(CurTable).(CurRow).index)].CannonIdx);
+    DL_MG_ChangeCannonNum(xi_refCharacter, sBort, add, dlmgSel);
+    if (dlmgSel >= 0) GameInterface.CANNONS_TABLE.DLMGType = dlmgSel;
+#endreplace
+#find
+	    SetCannonsToBort(chr, "lcannon", lb);
+#replacewith
+	    SetCannonsToBort(chr, "lcannon", lb);
+	    DL_MG_FillChase(chr, fb, bb); // DL Mixed Guns
+#endreplace
+#find
+void ExitCannonsMenu()
+{
+	HideCannonsMenu();
+#replacewith
+void ExitCannonsMenu()
+{
+	DeleteAttribute(xi_refCharacter, "Ship.Cannons.DLChase"); // DL Mixed Guns: the backup below puts it back if it was there
+	HideCannonsMenu();
+#endreplace
+#find
+		SetFormatedText("CANNONS_TEXT", goodsDescr);
+#replacewith
+		SetFormatedText("CANNONS_TEXT", goodsDescr + DL_MG_ChaseText(xi_refCharacter)); // DL Mixed Guns
+#endreplace
+#find
+	Table_UpdateWindow("CANNONS_TABLE");
+#replacewith
+	Table_UpdateWindow("CANNONS_TABLE");
+	if (CheckAttribute(&GameInterface, "CANNONS_TABLE.DLMGType")) // DL Mixed Guns: the picked cannon stays selected after < or >
+	{
+		if (CurTable == "CANNONS_TABLE") CurRow = DL_MG_SyncRow(sti(GameInterface.CANNONS_TABLE.DLMGType));
+		DeleteAttribute(&GameInterface, "CANNONS_TABLE.DLMGType");
+		if (CurRow == "") CurTable = "";
+		Table_UpdateWindow( "CANNONS_TABLE" );
+	}
+#endreplace

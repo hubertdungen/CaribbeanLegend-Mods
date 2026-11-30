@@ -1,0 +1,4 @@
+__pycache__/
+overlay_*/
+*.wav
+*.bak*

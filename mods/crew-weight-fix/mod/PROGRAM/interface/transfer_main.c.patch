@@ -1,0 +1,23 @@
+#find
+    int iFreeSpace = GetCargoFreeSpace(pchar);
+#replacewith
+    int iFreeSpace = DL_CW_CrewRoom(pchar); // DungenLabs Crew Weight
+#endreplace
+
+#find
+    int iFreeSpace = GetCargoFreeSpace(xi_refCharacter);
+#replacewith
+    int iFreeSpace = DL_CW_CrewRoom(xi_refCharacter); // DungenLabs Crew Weight
+#endreplace
+
+#find
+	if(iDiffCrew > GetCargoFreeSpace(refCharacter))
+	{
+		iDiffCrew = GetCargoFreeSpace(refCharacter);
+	}
+#replacewith
+	if(iDiffCrew > DL_CW_CrewRoom(refCharacter)) // DungenLabs Crew Weight
+	{
+		iDiffCrew = DL_CW_CrewRoom(refCharacter);
+	}
+#endreplace

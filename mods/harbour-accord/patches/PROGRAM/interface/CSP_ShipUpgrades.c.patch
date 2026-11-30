@@ -1,0 +1,95 @@
+#find
+void SetCannonsToBort(ref chr, string sBort, int iQty)
+#replacewith
+void CSP_SetCannonsToBort_Dup(ref chr, string sBort, int iQty) // DL: duplicate of ShipsUtilites.c, renamed so the segment compiles
+#endreplace
+#find
+		case "SHIPSUP_BUTTON_REPAIR":
+#replacewith
+		case "SHIPSUP_BUTTON_REPAIR": // DL: own case, Storm has no stacked case labels
+			if (comName=="click" || comName=="activate")
+			{
+			    ShowRepairMenu();
+			}
+		break;
+#endreplace
+#find
+		case "SHIPSUP_BUTTON_SQUADRON_REPAIR":
+#replacewith
+		case "SHIPSUP_BUTTON_SQUADRON_REPAIR": // DL: own case, Storm has no stacked case labels
+			if (comName=="click" || comName=="activate")
+			{
+			    ShowSquadronRepairMenu();
+			}
+		break;
+#endreplace
+#find
+		case "SHIPSUP_BUTTON_WAR_TEMPLATE":
+			if (comName=="click" || comName=="activate")
+			{
+				if (startupsq > 0 || BlockPreset) break;
+				bPreset = true;
+				if (CheckAttribute(rShip,"Blueprint")) upgrades = "SUP_GUNS|SUP_HULLKRENG|SUP_BIGSIDES|SUP_BARRICADES|SUP_ADDITIONALARSENAL|SUP_PUMPS";
+				else if (CheckAttribute(rShip,"Ordered")) upgrades = "SUP_GUNS|SUP_HULLKRENG|SUP_BIGSIDES|SUP_BARRICADES|SUP_ADDITIONALARSENAL";
+				else upgrades = "SUP_GUNS|SUP_HULLKRENG|SUP_BIGSIDES|SUP_BARRICADES";
+				for (i = 0; i < CSP_SHIP_UPGRADE_COUNT; i++)
+				{
+					row = "tr" + (i+1);
+					if (HasSubStr(upgrades, GameInterface.SHIPSUP_TABLE.(row).td2.up) && CSP_CheckShipUpgradeType(rShip,GetConvertStr(GameInterface.SHIPSUP_TABLE.(row).td2.up+"_TYPE","ShipsUpgrades.txt")))
+					{
+						iSelected = i+1;
+						PutUpgradeInLine();
+					}
+				}
+				SendMessage(&GameInterface,"lsls",MSG_INTERFACE_MSG_TO_NODE,"SHIPSUP_BUTTON_WAR_TEMPLATE",0, "#Combat refit");
+				if (chosenUpgrades[0] == "") 
+				{
+					bPreset = false;
+					SendMessage(&GameInterface,"lsls",MSG_INTERFACE_MSG_TO_NODE,"SHIPSUP_BUTTON_WAR_TEMPLATE",0, "#Combat refit");
+				}
+			}
+			SetSelectable("SHIPSUP_ADD", true);
+		break;
+#replacewith
+		case "SHIPSUP_BUTTON_WAR_TEMPLATE":
+			if (comName=="click" || comName=="activate") DL_CSPApplyTemplate("WAR");
+			SetSelectable("SHIPSUP_ADD", true);
+		break;
+#endreplace
+#find
+	xi_refCharacter = pchar;
+#replacewith
+	xi_refCharacter = pchar;
+	ref dl_upc = GetCharacter(DL_CSPUpIdxI()); // DL Harbour Accord: the squadron ship chosen at the shipwright
+	xi_refCharacter = dl_upc;
+#endreplace
+#find
+	SetFormatedText("SHIPSUP_CAPTION", XI_ConvertString(RealShips[iShip].BaseName)+" - Rate "+RealShips[iShip].Class);
+#replacewith
+	SetFormatedText("SHIPSUP_CAPTION", xi_refCharacter.Ship.Name + " - " + XI_ConvertString(RealShips[iShip].BaseName)+" - Rate "+RealShips[iShip].Class); // DL: which ship of the squadron
+#endreplace
+#find
+void CloseShipUp()
+{
+	ProcessExitCancel();
+}
+#replacewith
+void CloseShipUp()
+{
+	ProcessExitCancel();
+}
+
+// DL Harbour Accord: the squadron ship chosen at the shipwright (Common_Shipyard.c sets pchar.DL_CSPUp), falls back to the flagship
+int DL_CSPUpIdxI()
+{
+	if (!CheckAttribute(pchar, "DL_CSPUp")) return sti(pchar.index);
+	int dlc = sti(pchar.DL_CSPUp);
+	int dli;
+	for (dli = 1; dli < COMPANION_MAX; dli++)
+	{
+		if (GetCompanionIndex(pchar, dli) == dlc) return dlc;
+	}
+	return sti(pchar.index);
+}
+
+#endreplace

@@ -1,0 +1,58 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_OBT_T("dl_obt_affairs", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_OBT_T("dl_obt_affairs_q", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_OBT_T("dl_obt_never", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l6 = DL_OBT_T("dl_obt_menu", "");
+			link.l6.go = "DL_OB";
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+		case "DL_OB":
+			dialog.text = DL_OB_Text();
+			DL_OB_Fill(link);
+		break;
+
+		case "DL_OB_Helm":
+			DL_OB_Toggle("helm");
+			dialog.text = DL_OB_Text();
+			DL_OB_Fill(link);
+		break;
+
+		case "DL_OB_Guns":
+			DL_OB_Toggle("guns");
+			dialog.text = DL_OB_Text();
+			DL_OB_Fill(link);
+		break;
+
+#endreplace

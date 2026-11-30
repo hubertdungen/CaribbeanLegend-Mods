@@ -1,0 +1,209 @@
+#find
+void TransactionOK()
+#replacewith
+// DungenLabs Trader's Credit: when a merchant cannot pay the full price,
+// the rest stays as credit with him and pays for what you buy from him later.
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_traderscredit\common.ini, #1# takes the value.
+string DL_TC_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+// Credit is a risk: each month a merchant may deny the debt (5%), and it is gone
+// if his town changes hands.
+string DL_TC_Nation(ref trader)
+{
+	if (!CheckAttribute(trader, "City")) return "";
+	int c = FindColony(trader.City);
+	if (c < 0) return "";
+	ref col = GetColonyByIndex(c);
+	if (!CheckAttribute(col, "nation")) return "";
+	return col.nation;
+}
+
+void DL_TC_Clear(ref trader)
+{
+	DeleteAttribute(trader, "DLCredit");
+	DeleteAttribute(trader, "DLCreditKey");
+	DeleteAttribute(trader, "DLCreditNat");
+}
+
+int DL_TraderCredit(ref trader)
+{
+	if (!CheckAttribute(trader, "DLCredit")) return 0;
+	int credit = sti(trader.DLCredit);
+	int key = GetDataYear() * 12 + GetDataMonth();
+	string nat = DL_TC_Nation(trader);
+	if (!CheckAttribute(trader, "DLCreditKey"))
+	{
+		trader.DLCreditKey = key;
+		trader.DLCreditNat = nat;
+	}
+	string was = trader.DLCreditNat;
+	string lost = "";
+	if (was != nat) lost = "dl_tc_lostcolony";
+	int i = sti(trader.DLCreditKey);
+	while (lost == "" && i < key)
+	{
+		if (rand(99) < 5) lost = "dl_tc_lost";
+		i++;
+	}
+	trader.DLCreditKey = key;
+	if (lost == "") return credit;
+	DL_TC_Clear(trader);
+	Log_Info(DL_TC_T(lost, FindMoneyString(credit)));
+	return 0;
+}
+
+void DL_AddTraderCredit(ref trader, int amount)
+{
+	if (amount <= 0) return;
+	if (!CheckAttribute(trader, "Merchant")) return;
+	trader.DLCredit = DL_TraderCredit(trader) + amount;
+	if (!CheckAttribute(trader, "DLCreditKey"))
+	{
+		trader.DLCreditKey = GetDataYear() * 12 + GetDataMonth();
+		trader.DLCreditNat = DL_TC_Nation(trader);
+	}
+	Log_Info(DL_TC_T("dl_tc_short", FindMoneyString(amount)));
+}
+
+// Returns the part of the price paid in cash after spending the credit.
+int DL_UseTraderCredit(ref trader, int price)
+{
+	int credit = DL_TraderCredit(trader);
+	if (credit <= 0) return price;
+	int used = price;
+	if (used > credit) used = credit;
+	trader.DLCredit = credit - used;
+	trader.money = sti(trader.money) - used;
+	if (sti(trader.DLCredit) <= 0) DL_TC_Clear(trader);
+	Log_Info(DL_TC_T("dl_tc_used", FindMoneyString(used)));
+	return price - used;
+}
+
+// A small, stable price swing: each town's market and each merchant's temper
+// shift a little every month. City moves buying and selling together (up to 5%),
+// a greedy or generous merchant widens or narrows his margin (up to 4%).
+int DL_MarketKey()
+{
+	return GetDataYear() * 12 + GetDataMonth();
+}
+
+float DL_CityFactor()
+{
+	if (!CheckAttribute(refStoreChar, "City")) return 1.0;
+	int c = FindColony(refStoreChar.City);
+	if (c < 0) return 1.0;
+	ref col = GetColonyByIndex(c);
+	bool fresh = true;
+	if (CheckAttribute(col, "DLMarket.key"))
+	{
+		if (sti(col.DLMarket.key) == DL_MarketKey()) fresh = false;
+	}
+	if (fresh)
+	{
+		col.DLMarket.key = DL_MarketKey();
+		col.DLMarket.v = (rand(100) - 50) / 1000.0;
+	}
+	return 1.0 + stf(col.DLMarket.v);
+}
+
+float DL_MerchantMood()
+{
+	bool fresh = true;
+	if (CheckAttribute(refStoreChar, "DLMood.key"))
+	{
+		if (sti(refStoreChar.DLMood.key) == DL_MarketKey()) fresh = false;
+	}
+	if (fresh)
+	{
+		refStoreChar.DLMood.key = DL_MarketKey();
+		refStoreChar.DLMood.v = (rand(80) - 40) / 1000.0;
+	}
+	return stf(refStoreChar.DLMood.v);
+}
+
+// Each item has its own demand at each merchant this month: up to 12% either way,
+// buying and selling move together so a wanted item is worth carrying there.
+float DL_ItemFactor(int itmIdx)
+{
+	int key = DL_MarketKey();
+	bool fresh = true;
+	if (CheckAttribute(refStoreChar, "DLItemMood.key"))
+	{
+		if (sti(refStoreChar.DLItemMood.key) == key) fresh = false;
+	}
+	if (fresh)
+	{
+		DeleteAttribute(refStoreChar, "DLItemMood");
+		refStoreChar.DLItemMood.key = key;
+	}
+	string id = "i" + itmIdx;
+	if (!CheckAttribute(refStoreChar, "DLItemMood." + id))
+	{
+		refStoreChar.DLItemMood.(id) = (rand(240) - 120) / 1000.0;
+	}
+	return 1.0 + stf(refStoreChar.DLItemMood.(id));
+}
+
+void  TransactionOK()
+#endreplace
+#find
+		pchar.money = sti(pchar.money) - iTotalPrice;
+#replacewith
+		int dlPay = DL_UseTraderCredit(refStoreChar, iTotalPrice);
+		pchar.money = sti(pchar.money) - dlPay;
+#endreplace
+#find
+		pchar.money = sti(pchar.money) + iTotalPrice;
+#replacewith
+		int dlFull = makeint(iStorePrice * nTradeQuantity + 0.5);
+		if (dlFull > iTotalPrice) DL_AddTraderCredit(refStoreChar, dlFull - iTotalPrice);
+		pchar.money  = sti(pchar.money) + iTotalPrice;
+#endreplace
+#find
+	int iPcharMoney = sti(pchar.money);
+#replacewith
+	int iPcharMoney = sti(pchar.money) + DL_TraderCredit(refStoreChar);
+#endreplace
+#find
+	sText = XI_ConvertString("OurMoney") + " " + FindMoneyString(sti(pchar.money));
+#replacewith
+	sText = XI_ConvertString("OurMoney") + " " + FindMoneyString(sti(pchar.money));
+	if (DL_TraderCredit(refStoreChar) > 0) sText = sText + " + " + DL_TC_T("dl_tc_credit", FindMoneyString(DL_TraderCredit(refStoreChar)));
+#endreplace
+#find
+	g_fTradeBuyBase = 1.4 - skillDelta * 0.019;
+#replacewith
+	// DungenLabs Trader's Credit: a fair margin, a merchant lives on 30 to 50 percent.
+	g_fTradeBuyBase = (1.30 - skillDelta * 0.02) * DL_CityFactor() * (1.0 + DL_MerchantMood());
+#endreplace
+#find
+	g_fTradeSellMul = 0.55 + skillDelta * 0.019;
+#replacewith
+	g_fTradeSellMul = (0.60 + skillDelta * 0.022) * DL_CityFactor() * (1.0 - DL_MerchantMood());
+#endreplace
+#find
+				skillModify *= 10.0;
+#replacewith
+				skillModify *= 3.5; // DL: arms stay dear, but not ten times their worth
+#endreplace
+#find
+		skillModify = g_fTradeSellMul;
+#replacewith
+		skillModify = g_fTradeSellMul;
+		// DL: never pay more than nine tenths of what he asks, so trading cannot print money.
+		if (skillModify > (g_fTradeBuyBase - g_fTradeBuyPerk) * 0.9) skillModify = (g_fTradeBuyBase - g_fTradeBuyPerk) * 0.9;
+		// DL: a merchant pays more for good steel than for scrap.
+		if (CheckAttribute(&Items[itmIdx], "groupID"))
+		{
+			string dlGid = Items[itmIdx].groupID;
+			if (dlGid == BLADE_ITEM_TYPE || dlGid == GUN_ITEM_TYPE || dlGid == MUSKET_ITEM_TYPE) skillModify *= 2.3;
+		}
+#endreplace
+#find
+	return makeint(makefloat(itmprice) * skillModify);
+#replacewith
+	return makeint(makefloat(itmprice) * skillModify * DL_ItemFactor(itmIdx));
+#endreplace

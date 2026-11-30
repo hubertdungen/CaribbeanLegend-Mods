@@ -1,0 +1,11 @@
+#find
+	int weight = makeint(unitQuantity*stf(Goods[iGoodType].Weight) + 0.05);
+#replacewith
+	int weight = makeint(unitQuantity*DL_RW_GoodWeight(iGoodType) + 0.05); // DungenLabs Realistic Weights
+#endreplace
+
+#find
+	int uqnt = makeint( weight / stf(Goods[iGoodType].Weight) );
+#replacewith
+	int uqnt = makeint( weight / DL_RW_GoodWeight(iGoodType) ); // DungenLabs Realistic Weights
+#endreplace

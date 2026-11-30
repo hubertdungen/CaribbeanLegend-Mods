@@ -1,0 +1,86 @@
+#find
+						StringFromKey("MainHero_dialog_51")));
+#replacewith
+						StringFromKey("MainHero_dialog_51") ));
+			if (!GetGlobalTutor())
+			{
+				link.dlAffairs = DL_UFR_T("dl_ufr_affairs", "");
+				link.dlAffairs.go = "DL_Affairs";
+			}
+#endreplace
+#find
+		case "TalkSelf_StartWaitDisable":
+#replacewith
+		case "DL_Affairs":
+			dialog.text = DL_UFR_T("dl_ufr_affairs_q", "");
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l9 = DL_UFR_T("dl_ufr_never", "");
+			link.l9.go = "DL_Affairs_Exit";
+		break;
+
+		case "DL_Affairs_Exit":
+			NextDiag.CurrentNode = NextDiag.TempNode;
+			DialogExit_Self();
+		break;
+
+		// DL_AFFAIRS_NODES_SELF
+
+		case  "TalkSelf_StartWaitDisable":
+#endreplace
+#find
+			// DL_AFFAIRS_OPTIONS_SELF
+#replacewith
+			// DL_AFFAIRS_OPTIONS_SELF
+			link.l4 = DL_UFR_T("dl_ufr_menu", "");
+			link.l4.go = "DL_Promote";
+#endreplace
+#find
+		// DL_AFFAIRS_NODES_SELF
+#replacewith
+		// DL_AFFAIRS_NODES_SELF
+
+		case "DL_Promote":
+			dialog.text = DL_PrmIntro();
+			if (DL_PrmBlock() == "") DL_PrmShipLinks(link);
+			link.l9 = DL_UFR_T("dl_ufr_never", "");
+			link.l9.go = "DL_Affairs";
+		break;
+
+		case "DL_Promote_S0":
+			DL_PrmShowShip(0, link);
+		break;
+
+		case "DL_Promote_S1":
+			DL_PrmShowShip(1, link);
+		break;
+
+		case "DL_Promote_S2":
+			DL_PrmShowShip(2, link);
+		break;
+
+		case "DL_Promote_S3":
+			DL_PrmShowShip(3, link);
+		break;
+
+		case "DL_Promote_S4":
+			DL_PrmShowShip(4, link);
+		break;
+
+		case "DL_Promote_C1":
+			dialog.text = DL_PrmTake(1);
+			link.l1 = DL_UFR_T("dl_ufr_good", "");
+			link.l1.go = "DL_Affairs";
+		break;
+
+		case "DL_Promote_C2":
+			dialog.text = DL_PrmTake(2);
+			link.l1 = DL_UFR_T("dl_ufr_good", "");
+			link.l1.go = "DL_Affairs";
+		break;
+
+		case "DL_Promote_C3":
+			dialog.text = DL_PrmTake(3);
+			link.l1 = DL_UFR_T("dl_ufr_good", "");
+			link.l1.go = "DL_Affairs";
+		break;
+#endreplace

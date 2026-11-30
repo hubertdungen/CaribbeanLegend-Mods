@@ -1,0 +1,12 @@
+#find
+void Map_TraderSucces_quest(string sChar)
+#replacewith
+void Map_TraderSucces_quest(string sChar)
+{
+	// DungenLabs Captains' Orders: our own captains end their voyage here.
+	if (DL_CO_OnArrive(sChar)) return;
+	DL_CO_TraderSucces0(sChar);
+}
+
+void DL_CO_TraderSucces0(string sChar)
+#endreplace

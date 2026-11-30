@@ -1,0 +1,17 @@
+#find
+	LAi_ApplyCharacterAttackDamage(attack, enemy, attackType, isBlocked);
+#replacewith
+	LAi_ApplyCharacterAttackDamage(attack,  enemy, attackType, isBlocked);
+	DL_StrayBlow(attack, enemy, attackType);
+#endreplace
+#find
+	LAi_ApplyCharacterFireDamage(attack, enemy, kDist, fAimingTime, isHeadShot, 1);
+#replacewith
+	int dlStray = DL_StrayShot(attack, enemy);
+	if (dlStray >= 0)
+	{
+		makearef(enemy, Characters[dlStray]);
+		LAi_group_Attack(attack, enemy);
+	}
+	LAi_ApplyCharacterFireDamage(attack,  enemy, kDist, fAimingTime, isHeadShot, 1);
+#endreplace

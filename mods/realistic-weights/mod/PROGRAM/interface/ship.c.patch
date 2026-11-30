@@ -1,0 +1,5 @@
+#find
+	sText2 = sText2 + NewStr() + XI_ConvertString("weight") + ": "  + sti(Cannon.Weight) + " " + XI_ConvertString("cwt") + ".";
+#replacewith
+	sText2 = sText2 + NewStr() + XI_ConvertString("weight") + ": " + DL_RW_GunWeightRef(Cannon) + " " + XI_ConvertString("cwt") + "."; // DungenLabs Realistic Weights
+#endreplace

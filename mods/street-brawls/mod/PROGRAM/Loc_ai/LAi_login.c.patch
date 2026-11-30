@@ -1,0 +1,268 @@
+#find
+			CreateCitizens(location);
+#replacewith
+			CreateCitizens(location);
+			DL_StreetBrawl(location);
+#endreplace
+#find
+bool LAi_CharacterLogoff(aref chr)
+#replacewith
+// DungenLabs Street Brawls: now and then a fight breaks out in the street.
+// Each town has its own level of order (garrison, law, history). Pirate havens
+// are always the rowdiest and nobody keeps the peace there. Leaving a tavern
+// adds an extra chance that fades with every visit that day.
+// All brawlers are temporary phantoms: no named or quest character can die.
+
+// Text by language: RESOURCE\INI\texts\<language>\mods\dl_streetbrawls\common.ini, #1# takes the value.
+string DL_SB_T(string sKey, string sArg)
+{
+	return StrReplaceAll(XI_ConvertString(sKey), "#1#", sArg);
+}
+
+int DL_BrawlOrder(string city, int iNation)
+{
+	// Arrival chance in percent, from the historical order of each port.
+	if (city == "Pirates") return 10;      // Sharptown, a free port of cutthroats
+	if (city == "Tortuga") return 9;       // buccaneer haven under French flag
+	if (city == "LeFransua") return 8;
+	if (city == "LaVega") return 9;
+	if (city == "PuertoPrincipe") return 9;
+	if (city == "PortRoyal") return 7;     // the wickedest city on earth before 1692
+	if (city == "Beliz") return 6;         // logwood cutters, the Baymen
+	if (city == "Providencia") return 6;   // old buccaneer base
+	if (city == "PortPax") return 5;       // Saint-Domingue, buccaneer roots
+	if (city == "PortoBello") return 4;    // fair town, crowded and loud
+	if (city == "Havana") return 2;        // treasure fleet harbour, strongest garrison
+	if (city == "Cartahena") return 2;
+	if (city == "Panama") return 2;
+	if (iNation == PIRATE) return 9;
+	if (iNation == SPAIN) return 3;        // strict colonial order, Inquisition
+	if (iNation == HOLLAND) return 3;      // merchant order
+	return 4;
+}
+
+float DL_BrawlMult(string city, int iNation)
+{
+	// Extra frequency on top of the town order: rowdy ports x1.5, strong garrisons x1.1.
+	if (city == "Pirates") return 1.5;
+	if (city == "Tortuga") return 1.5;
+	if (city == "PortRoyal") return 1.5;
+	if (city == "LaVega") return 1.5;
+	if (city == "LeFransua") return 1.4;
+	if (city == "PuertoPrincipe") return 1.4;
+	if (city == "Beliz") return 1.3;
+	if (city == "Providencia") return 1.3;
+	if (city == "PortPax") return 1.3;
+	if (city == "PortoBello") return 1.2;
+	if (city == "Havana") return 1.1;
+	if (city == "Cartahena") return 1.1;
+	if (city == "Panama") return 1.1;
+	if (iNation == PIRATE) return 1.4;
+	if (iNation == SPAIN) return 1.1;
+	if (iNation == HOLLAND) return 1.1;
+	return 1.25;
+}
+
+int DL_StreetBrawlSpawn(int iNation, string sType, int iSex, string grp, bool aggressor)
+{
+	int iChar = NPC_GeneratePhantomCharacter(sType, iNation, iSex, 0);
+	if (iChar < 0) return -1;
+	ref chr = &characters[iChar];
+	SetNPCModelUniq(chr, sType, iSex);
+	if (aggressor) chr.nation = PIRATE;
+	chr.DLStreetBrawl = true;
+	LAi_SetCitizenType(chr);
+	LAi_group_MoveCharacter(chr, grp);
+	LAi_CharacterDisableDialog(chr);
+	PlaceCharacter(chr, "goto", "random_must_be_near");
+	return iChar;
+}
+
+void DL_StreetBrawl(ref loc)
+{
+	// Remember where the hero comes from, to know a tavern exit.
+	string sPrev = "";
+	int iDay, tStart, tMin, tav;
+	if (CheckAttribute(pchar, "DLBrawlPrev")) sPrev = pchar.DLBrawlPrev;
+	pchar.DLBrawlPrev = "";
+	if (CheckAttribute(loc, "type")) pchar.DLBrawlPrev = loc.type;
+
+	if (loc.type != "town") return;
+	if (LAi_IsCapturedLocation) return;
+	if (CheckAttribute(loc, "DisableEncounters")) return;
+	if (bDisableLandEncounters) return;
+	if (chrDisableReloadToLocation) return;
+	if (LAi_group_IsActivePlayerAlarm()) return;
+	if (GetGlobalTutor()) return;
+	if (CheckAttribute(pchar, "questTemp.CapBloodLine"))
+	{
+		if (pchar.questTemp.CapBloodLine == true) return;
+	}
+	if (!CheckAttribute(loc, "fastreload")) return;
+	string city = loc.fastreload;
+	int iColony = FindColony(city);
+	if (iColony < 0) return;
+	if (sti(Colonies[iColony].HeroOwn)) return;
+	int iNation = GetCityNation(city);
+	if (iNation < 0) return;
+	bool bPirate = false;
+	if (iNation == PIRATE) bPirate = true;
+	float fTime = GetTime();
+	if (!bPirate)
+	{
+		if (fTime < 8.0) return;
+		if (fTime > 23.0) return;
+	}
+
+	int chance = DL_BrawlOrder(city, iNation);
+	if (!bPirate)
+	{
+		// In lawful towns street brawls on arrival only happen in daylight.
+		if (fTime > 20.0) chance = 0;
+	}
+	if (sPrev == "tavern")
+	{
+		// Tavern exits: a bonus that fades with every exit the same day.
+		iDay = GetDataYear()*400 + GetDataMonth()*32 + GetDataDay();
+		if (!CheckAttribute(pchar, "DLBrawlTav.city")) pchar.DLBrawlTav.city = "";
+		if (!CheckAttribute(pchar, "DLBrawlTav.day")) pchar.DLBrawlTav.day = 0;
+		if (!CheckAttribute(pchar, "DLBrawlTav.n")) pchar.DLBrawlTav.n = 0;
+		if (pchar.DLBrawlTav.city != city) pchar.DLBrawlTav.day = 0;
+		if (sti(pchar.DLBrawlTav.day) != iDay)
+		{
+			pchar.DLBrawlTav.city = city;
+			pchar.DLBrawlTav.day = iDay;
+			pchar.DLBrawlTav.n = 0;
+		}
+		tStart = 2 + DL_BrawlOrder(city, iNation) / 2;
+		tMin = 1;
+		if (bPirate) tMin = 3;
+		tav = tStart - sti(pchar.DLBrawlTav.n);
+		if (tav < tMin) tav = tMin;
+		pchar.DLBrawlTav.n = sti(pchar.DLBrawlTav.n) + 1;
+		chance = chance + tav;
+		trace("DL STREET BRAWL: tavern exit in " + city + ", bonus " + tav + ", chance " + chance);
+	}
+	// Roll in tenths of a percent so the multiplier counts in quiet towns too.
+	int iBrawlPermille = makeint(chance * DL_BrawlMult(city, iNation) * 10.0);
+	trace("DL STREET BRAWL: " + city + " chance " + chance + " x " + DL_BrawlMult(city, iNation) + " = " + iBrawlPermille + " per mille");
+	if (rand(999) >= iBrawlPermille) return;
+
+	// New brawl, new relations: nobody is an enemy until the first blow.
+	string guards = GetNationNameByType(iNation) + "_CITIZENS";
+	pchar.DLStreetBrawl.pirate = 0;
+	if (bPirate) pchar.DLStreetBrawl.pirate = 1;
+	LAi_group_SetRelation("DL_BRAWL_A", "DL_BRAWL_B", LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(guards, "DL_BRAWL_A", LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(guards, "DL_BRAWL_B", LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(LAI_GROUP_PLAYER, "DL_BRAWL_A", LAI_GROUP_NEITRAL);
+	LAi_group_SetRelation(LAI_GROUP_PLAYER, "DL_BRAWL_B", LAI_GROUP_NEITRAL);
+
+	int i, n, boss, victim;
+	int kind = rand(9);
+	if (kind < 3)
+	{
+		// A man strikes a woman.
+		kind = 0;
+		boss = DL_StreetBrawlSpawn(iNation, "sailor", MAN, "DL_BRAWL_A", true);
+		victim = DL_StreetBrawlSpawn(iNation, "citizen", WOMAN, "DL_BRAWL_B", false);
+	}
+	else
+	{
+		if (kind < 6)
+		{
+			// A man strikes another man.
+			kind = 1;
+			boss = DL_StreetBrawlSpawn(iNation, "sailor", MAN, "DL_BRAWL_A", true);
+			victim = DL_StreetBrawlSpawn(iNation, "citizen", MAN, "DL_BRAWL_B", false);
+		}
+		else
+		{
+			if (kind < 8)
+			{
+				// Smugglers fall out over a deal.
+				kind = 2;
+				boss = DL_StreetBrawlSpawn(iNation, "smuggler", MAN, "DL_BRAWL_A", true);
+				DL_StreetBrawlSpawn(iNation, "smuggler", MAN, "DL_BRAWL_A", true);
+				n = 1 + rand(1);
+				for (i = 0; i < n; i++) victim = DL_StreetBrawlSpawn(iNation, "smuggler", MAN, "DL_BRAWL_B", false);
+			}
+			else
+			{
+				// Two rival crews meet in the street.
+				kind = 3;
+				n = 2 + rand(1);
+				for (i = 0; i < n; i++) boss = DL_StreetBrawlSpawn(iNation, "sailor", MAN, "DL_BRAWL_A", true);
+				n = 2 + rand(1);
+				for (i = 0; i < n; i++) victim = DL_StreetBrawlSpawn(iNation, "sailor", MAN, "DL_BRAWL_B", false);
+			}
+		}
+	}
+	if (boss < 0 || victim < 0) return;
+	pchar.DLStreetBrawl.loc = loc.id;
+	pchar.DLStreetBrawl.kind = kind;
+	pchar.DLStreetBrawl.boss = boss;
+	pchar.DLStreetBrawl.victim = victim;
+	trace("DL STREET BRAWL: kind " + kind + " in " + loc.id + " chance " + chance);
+	DoQuestFunctionDelay("DL_StreetBrawlStart", 6.0 + rand(6));
+}
+
+void DL_StreetBrawlStart(string qName)
+{
+	if (!CheckAttribute(pchar, "DLStreetBrawl.loc")) return;
+	if (pchar.DLStreetBrawl.loc != pchar.location) return;
+	if (LAi_group_IsActivePlayerAlarm()) return;
+	if (LAi_IsFightMode(pchar)) return;
+	ref boss = &characters[sti(pchar.DLStreetBrawl.boss)];
+	ref victim = &characters[sti(pchar.DLStreetBrawl.victim)];
+	if (LAi_IsDead(boss) || LAi_IsDead(victim)) return;
+	int kind = sti(pchar.DLStreetBrawl.kind);
+	string sDLBrawlMsg = DL_SB_T("dl_sb_woman", "");
+	if (kind == 0)
+	{
+		LAi_SetWarriorTypeNoGroup(boss);
+		LAi_group_FightGroups("DL_BRAWL_A", "DL_BRAWL_B", false);
+		LAi_SetActorTypeNoGroup(victim);
+		LAi_ActorAfraid(victim, boss, true);
+	}
+	else
+	{
+		LAi_group_FightGroups("DL_BRAWL_A", "DL_BRAWL_B", true);
+		if (kind == 1) sDLBrawlMsg = DL_SB_T("dl_sb_passer", "");
+		if (kind == 2) sDLBrawlMsg = DL_SB_T("dl_sb_smug", "");
+		if (kind == 3) sDLBrawlMsg = DL_SB_T("dl_sb_crews", "");
+	}
+	// Log line plus an on-screen notification, so it stands out from other messages.
+	Log_Info(sDLBrawlMsg);
+	notification(DL_SB_T("dl_sb_brawl", sDLBrawlMsg), "Weapon");
+	LAi_group_SetCheckFunction("DL_BRAWL_A", "DL_StreetBrawlEnd");
+	// Nobody breaks it up in a pirate haven: it burns out on its own.
+	if (sti(pchar.DLStreetBrawl.pirate)) DoQuestFunctionDelay("DL_StreetBrawlCalm", 35.0 + rand(25));
+	else DoQuestFunctionDelay("DL_StreetBrawlCalm", 90.0);
+}
+
+void DL_StreetBrawlCalm(string qName)
+{
+	if (!CheckAttribute(pchar, "DLStreetBrawl.loc")) return;
+	if (pchar.DLStreetBrawl.loc != pchar.location) return;
+	LAi_group_SetRelation("DL_BRAWL_A", "DL_BRAWL_B", LAI_GROUP_NEITRAL);
+	DL_StreetBrawlEnd("DL_BRAWL_A");
+}
+
+void DL_StreetBrawlEnd(string grp)
+{
+	DeleteAttribute(pchar, "DLStreetBrawl");
+	for (int i = 0; i < LAi_numloginedcharacters; i++)
+	{
+		int idx = LAi_loginedcharacters[i];
+		if (idx < 0) continue;
+		if (!CheckAttribute(&characters[idx], "DLStreetBrawl")) continue;
+		if (LAi_IsDead(&characters[idx])) continue;
+		LAi_SetCitizenTypeNoGroup(&characters[idx]);
+	}
+	LAi_group_SetRelation("DL_BRAWL_A", "DL_BRAWL_B", LAI_GROUP_NEITRAL);
+	Log_Info(DL_SB_T("dl_sb_end", ""));
+}
+
+bool  LAi_CharacterLogoff(aref chr)
+#endreplace

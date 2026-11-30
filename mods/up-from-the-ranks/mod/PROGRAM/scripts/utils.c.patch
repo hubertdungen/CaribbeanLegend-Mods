@@ -1,0 +1,12 @@
+#find
+void EmptyAllFantomCharacter()
+#replacewith
+void EmptyAllFantomCharacter()
+{
+	// DungenLabs Up from the Ranks: promoted men are never wiped as phantoms.
+	DL_PrmProtect();
+	DL_EmptyAllFantom0();
+}
+
+void DL_EmptyAllFantom0()
+#endreplace

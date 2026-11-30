@@ -1,0 +1,5 @@
+#find
+	ref rCannon = GetCannonByType(sti(rBallCharacter.Ship.Cannons.Type));
+#replacewith
+	ref rCannon = GetCannonByType(DL_MG_HitType(rBallCharacter)); // DL Mixed Guns: damage of the gun that fired this ball
+#endreplace

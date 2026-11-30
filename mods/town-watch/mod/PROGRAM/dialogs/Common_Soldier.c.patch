@@ -1,0 +1,55 @@
+#find
+					link.l3 = StringFromKey("Common_Soldier_115", pchar);
+#replacewith
+					link.l3 = StringFromKey("Common_Soldier_115", pchar);
+					// DungenLabs Town Watch: a guard can be paid to look away.
+					if (!DL_BribeActive())
+					{
+						link.l9 = DL_TW_T("dl_tw_offer", "" + DL_BribePrice());
+						link.l9.go = "DL_Bribe";
+					}
+#endreplace
+#find
+		case "Exit":
+#replacewith
+		case "DL_Bribe":
+			if (sti(pchar.money) < DL_BribePrice())
+			{
+				dialog.text = DL_TW_T("dl_tw_charity", "");
+				link.l1 = DL_TW_T("dl_tw_fine", "");
+				link.l1.go = "exit";
+				break;
+			}
+			// Leadership (1..10) talks him round: refusal 32% down to 5%,
+			// and about one refusal in four he takes it as an insult.
+			int dlLead = GetSummonSkillFromNameToOld(pchar, SKILL_LEADERSHIP);
+			int dlRefuse = 35 - 3 * dlLead;
+			if (dlRefuse < 5) dlRefuse = 5;
+			int dlRoll = rand(99);
+			trace("DL BRIBE: offer to " + NPChar.id + " lead=" + dlLead + " refuse=" + dlRefuse + " roll=" + dlRoll);
+			if (dlRoll < dlRefuse / 4)
+			{
+				dialog.text = DL_TW_T("dl_tw_blood", "");
+				link.l1 = DL_TW_T("dl_tw_sobeit", "");
+				link.l1.go = "fight";
+				break;
+			}
+			if (dlRoll < dlRefuse)
+			{
+				dialog.text = DL_TW_T("dl_tw_notsale", "");
+				link.l1 = DL_TW_T("dl_tw_mistake", "");
+				link.l1.go = "exit";
+				break;
+			}
+			AddMoneyToCharacter(pchar, 0 - DL_BribePrice());
+			pchar.DLBribe.city = NPChar.City;
+			pchar.DLBribe.until = DL_NowHours() + 2;
+			trace("DL BRIBE: paid in " + pchar.DLBribe.city + " until " + pchar.DLBribe.until + " now " + DL_NowHours());
+			DeleteAttribute(pchar, "DLBribe.target");
+			dialog.text = DL_TW_T("dl_tw_paid", "");
+			link.l1 = DL_TW_T("dl_tw_understood", "");
+			link.l1.go = "exit";
+		break;
+
+		case  "Exit":
+#endreplace

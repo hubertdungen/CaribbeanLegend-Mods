@@ -1,0 +1,16 @@
+#find
+					if(!wdmCreateMerchantShipXZByIndex(1.0, idx, &encID, stf(at.x1), stf(at.z1), stf(at.x2), stf(at.z2), sti(at.TimeOut)))
+#replacewith
+					if(!wdmCreateMerchantShipXZByIndex(DL_CO_Speed(at), idx, &encID, stf(at.x1), stf(at.z1), stf(at.x2), stf(at.z2), sti(at.TimeOut)))
+#endreplace
+#find
+					if(!wdmCreateMerchantShipByIndex(1.0, idx, &encID, at.beginlocator, at.endLocator, sti(at.TimeOut)))
+#replacewith
+					if(!wdmCreateMerchantShipByIndex(DL_CO_Speed(at), idx, &encID, at.beginlocator, at.endLocator, sti(at.TimeOut)))
+#endreplace
+#find
+	int eshipIndex = GetEventData();
+#replacewith
+	int eshipIndex = GetEventData();
+	if (DL_CO_SkipEncounter(eshipIndex)) return; // DungenLabs Captains' Orders: our follow ships never start an encounter
+#endreplace
